@@ -1,4 +1,5 @@
 import AddIcon from '@mui/icons-material/Add';
+import UploadFileIcon from '@mui/icons-material/UploadFile';
 import HomeWorkOutlinedIcon from '@mui/icons-material/HomeWorkOutlined';
 import SearchIcon from '@mui/icons-material/Search';
 import {
@@ -23,6 +24,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { listClientes, listImoveis } from '../api/resources';
+import { ImportarImoveisDialog } from '../components/ImportarImoveisDialog';
 import { EmptyState, Mono } from '../components/ui';
 import {
   ETAPAS_INTEGRALIZACAO,
@@ -75,6 +77,7 @@ export function ImoveisListPage() {
   const [tipo, setTipo] = useState('');
   const [forma, setForma] = useState('');
   const [situacao, setSituacao] = useState('');
+  const [importando, setImportando] = useState(false);
 
   const { data: clientes } = useQuery({ queryKey: ['clientes', 'todos'], queryFn: () => listClientes({}) });
   const { data: imoveis, isFetching } = useQuery({
@@ -113,13 +116,18 @@ export function ImoveisListPage() {
             {imoveis ? `${imoveis.length} imóvel(is)` : 'Carregando...'}
           </Typography>
         </Box>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => navigate(`/contabil/imoveis/novo${clienteId ? `?cliente=${clienteId}` : ''}`)}
-        >
-          Novo imóvel
-        </Button>
+        <Stack direction="row" spacing={1}>
+          <Button variant="outlined" startIcon={<UploadFileIcon />} onClick={() => setImportando(true)}>
+            Importar planilha
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => navigate(`/contabil/imoveis/novo${clienteId ? `?cliente=${clienteId}` : ''}`)}
+          >
+            Novo imóvel
+          </Button>
+        </Stack>
       </Stack>
 
       <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
@@ -196,6 +204,7 @@ export function ImoveisListPage() {
           <EmptyState message="Nenhum imóvel encontrado com esses critérios." />
         )}
       </Paper>
+      <ImportarImoveisDialog open={importando} onClose={() => setImportando(false)} />
     </Box>
   );
 }
