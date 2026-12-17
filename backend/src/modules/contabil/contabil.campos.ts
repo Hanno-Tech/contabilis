@@ -82,6 +82,7 @@ export const CAMPOS_CONTABIL = [
 export type CampoContabilKey = (typeof CAMPOS_CONTABIL)[number]['key'];
 
 const DESCR = 'Descrição detalhada do imóvel';
+const VAL = 'Valores';
 const INTEG = 'Processo de integralização';
 const IPTU = 'Informações para o cálculo anual do IPTU';
 const CONT = 'Informações contábeis';
@@ -101,6 +102,10 @@ export const CAMPOS_IMOVEL = [
   { key: 'cartorio', label: 'Cartório em que está registrado', grupo: DESCR },
   { key: 'forma_aquisicao', label: 'Forma de aquisição do imóvel', grupo: DESCR },
   { key: 'utilizacao', label: 'Utilização atual do imóvel', grupo: DESCR },
+
+  { key: 'valor_integralizacao', label: 'Valor da integralização/compra', grupo: VAL },
+  { key: 'valor_ipca', label: 'Valor atualizado pelo IPCA', grupo: VAL },
+  { key: 'valor_referencial_sinter', label: 'Valor referencial (Sinter)', grupo: VAL },
 
   { key: 'itbi_isencao_obtida', label: 'Obtida a declaração de isenção de ITBI?', grupo: INTEG },
   { key: 'itbi_diferenca_paga', label: 'Pago diferença de ITBI?', grupo: INTEG },
@@ -125,7 +130,13 @@ export const CAMPOS_IMOVEL = [
 export type CampoImovelKey = (typeof CAMPOS_IMOVEL)[number]['key'];
 
 /** Colunas `numeric` do imóvel. */
-export const CAMPOS_IMOVEL_NUMERICOS = new Set<string>(['valor_venal', 'valor_aquisicao']);
+export const CAMPOS_IMOVEL_NUMERICOS = new Set<string>([
+  'valor_integralizacao',
+  'valor_ipca',
+  'valor_referencial_sinter',
+  'valor_venal',
+  'valor_aquisicao',
+]);
 
 /**
  * As seis etapas da integralização, na ordem da planilha. O imóvel recebido

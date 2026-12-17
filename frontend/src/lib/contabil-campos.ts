@@ -248,6 +248,14 @@ export const QUADROS_IMOVEL: {
     ],
   },
   {
+    title: 'Valores',
+    fields: [
+      { key: 'valor_integralizacao', label: 'Valor da integralização/compra (R$)', type: 'number' },
+      { key: 'valor_ipca', label: 'Valor atualizado pelo IPCA (R$)', type: 'number' },
+      { key: 'valor_referencial_sinter', label: 'Valor referencial (Sinter) (R$)', type: 'number' },
+    ],
+  },
+  {
     title: 'Processo de integralização',
     perguntas: true,
     nota: 'Acompanhe aqui a transferência do imóvel para a holding. As seis etapas valem para imóveis recebidos por integralização.',
@@ -285,7 +293,13 @@ export const QUADROS_IMOVEL: {
 ];
 
 export const CHAVES_IMOVEL = QUADROS_IMOVEL.flatMap((q) => q.fields.map((f) => f.key));
-export const CHAVES_IMOVEL_NUMERICAS = new Set(['valor_venal', 'valor_aquisicao']);
+export const CHAVES_IMOVEL_NUMERICAS = new Set([
+  'valor_integralizacao',
+  'valor_ipca',
+  'valor_referencial_sinter',
+  'valor_venal',
+  'valor_aquisicao',
+]);
 
 /** Progresso da integralização: quantas das seis etapas estão em "Sim". */
 export function progressoIntegralizacao(imovel: Record<string, unknown>): number {
