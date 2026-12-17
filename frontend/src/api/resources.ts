@@ -384,3 +384,15 @@ export async function updateImovel(id: string, payload: Record<string, unknown>)
 export async function deleteImovel(id: string) {
   await api.delete(`/imoveis/${id}`);
 }
+
+export interface ResultadoImportacaoImoveis {
+  criados: number;
+  atualizados: number;
+  semAlteracao: number;
+  erros: { linha: number; mensagem: string }[];
+}
+
+export async function importarImoveis(linhas: unknown[]) {
+  const { data } = await api.post<ResultadoImportacaoImoveis>('/imoveis/importar', { linhas });
+  return data;
+}

@@ -4,6 +4,7 @@ import { requireAuth } from '../../middleware/auth.js';
 import { validateBody } from '../../middleware/validate.js';
 import { imovelInputSchema, imovelUpdateSchema, type ImovelInput, type ImovelUpdate } from './imoveis.schema.js';
 import * as repo from './imoveis.repository.js';
+import { importarImoveis, importarSchema, type ImportarInput } from './imoveis.importar.js';
 import * as audit from '../audit/audit.repository.js';
 
 /** Controle de imóveis dos clientes (setor contábil). */
@@ -37,6 +38,19 @@ imoveisRouter.get(
         forma_aquisicao: str(forma_aquisicao),
       }),
     );
+  }),
+);
+
+// Importação em lote (planilha): cria os imóveis novos e atualiza os existentes.
+// Fica antes de '/:id' para não ser tomada como um id.
+imoveisRouter.post(
+  '/importar',
+  validateBody(importarSchema),
+  asyncHandler(async (req, res) => {
+    const resultado = await importarImoveis(req.body as ImportarInput, async (acao, antes, depois) => {
+      if (depois) await audit.registrarImovel(req.user!, acao, antes as never, depois as never);
+    });
+    res.json(resultado);
   }),
 );
 
