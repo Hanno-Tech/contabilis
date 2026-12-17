@@ -353,6 +353,9 @@ export interface ImoveisTable {
   integralizacao_concluida: string | null;
   titularidade_prefeitura: string | null;
   transferencia_finalizada: string | null;
+  valor_integralizacao: Numeric | null;
+  valor_ipca: Numeric | null;
+  valor_referencial_sinter: Numeric | null;
   valor_venal: Numeric | null;
   indice_atualizacao: string | null;
   dados_aliquota: string | null;
