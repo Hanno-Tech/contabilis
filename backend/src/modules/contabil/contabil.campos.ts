@@ -114,8 +114,6 @@ export const CAMPOS_IMOVEL = [
   { key: 'titularidade_prefeitura', label: 'Alteração de titularidade realizada na prefeitura?', grupo: INTEG },
   { key: 'transferencia_finalizada', label: 'Processo de transferência para a holding totalmente finalizado?', grupo: INTEG },
 
-  { key: 'valor_venal', label: 'Valor venal do imóvel na prefeitura', grupo: IPTU },
-  { key: 'indice_atualizacao', label: 'Índice de atualização do ano', grupo: IPTU },
   { key: 'dados_aliquota', label: 'Dados para achar a alíquota', grupo: IPTU },
 
   { key: 'valor_aquisicao', label: 'Valor de aquisição do imóvel', grupo: CONT },
@@ -134,7 +132,6 @@ export const CAMPOS_IMOVEL_NUMERICOS = new Set<string>([
   'valor_integralizacao',
   'valor_ipca',
   'valor_referencial_sinter',
-  'valor_venal',
   'valor_aquisicao',
 ]);
 

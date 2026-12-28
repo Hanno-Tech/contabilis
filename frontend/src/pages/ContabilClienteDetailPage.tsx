@@ -105,7 +105,7 @@ export function ContabilClienteDetailPage() {
       <SectionCard
         title="Imóveis"
         action={
-          <Button size="small" startIcon={<AddIcon />} onClick={() => navigate(`/contabil/imoveis/novo?cliente=${id}`)}>
+          <Button size="small" startIcon={<AddIcon />} onClick={() => navigate(`/patrimonio/imoveis/novo?cliente=${id}`)}>
             Novo imóvel
           </Button>
         }
@@ -124,7 +124,7 @@ export function ContabilClienteDetailPage() {
             </TableHead>
             <TableBody>
               {imoveis.map((i) => (
-                <TableRow key={i.id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/contabil/imoveis/${i.id}/editar`)}>
+                <TableRow key={i.id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/patrimonio/imoveis/${i.id}/editar`)}>
                   <TableCell>{i.numero_ordem}</TableCell>
                   <TableCell>{i.tipo ?? '—'}</TableCell>
                   <TableCell>{i.municipio ?? '—'}</TableCell>

@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import type { Setor } from '../../db/types.js';
+import type { SetorApp } from '../../db/types.js';
 import { asyncHandler, NotFound } from '../../lib/errors.js';
-import { setorDaQuery } from '../../lib/setor.js';
+import { setorAppDaQuery } from '../../lib/setor.js';
 import { requireAuth } from '../../middleware/auth.js';
 import * as repo from './relatorios.repository.js';
 import * as contabil from './relatorios.contabil.js';
@@ -15,7 +15,7 @@ relatoriosRouter.use(requireAuth);
 /** Relatórios disponíveis (chave → setor, gerador e metadados para o menu). */
 const RELATORIOS: Record<
   string,
-  { setor: Setor; titulo: string; descricao: string; gerar: () => Promise<repo.Relatorio> }
+  { setor: SetorApp; titulo: string; descricao: string; gerar: () => Promise<repo.Relatorio> }
 > = {
   // ------------------------------------------------------------ Setor pessoal
   'fechamento-folha': {
@@ -85,14 +85,14 @@ const RELATORIOS: Record<
     descricao: 'Carteira de cada responsável, com prioridade, grupo e regime.',
     gerar: contabil.relClientesPorResponsavelContabil,
   },
-  'contabil-imoveis': {
-    setor: 'contabil',
+  'patrimonio-imoveis': {
+    setor: 'patrimonio',
     titulo: 'Controle de imóveis',
     descricao: 'Imóveis dos clientes, nas colunas da planilha FRSoc-019.',
     gerar: contabil.relControleImoveis,
   },
-  'contabil-integralizacoes': {
-    setor: 'contabil',
+  'patrimonio-integralizacoes': {
+    setor: 'patrimonio',
     titulo: 'Integralizações em andamento',
     descricao: 'Imóveis em integralização ainda não finalizada e as etapas pendentes.',
     gerar: contabil.relIntegralizacoesAndamento,
@@ -121,7 +121,7 @@ const RELATORIOS: Record<
 relatoriosRouter.get(
   '/',
   asyncHandler(async (req, res) => {
-    const setor = setorDaQuery(req.query.setor);
+    const setor = setorAppDaQuery(req.query.setor);
     res.json(
       Object.entries(RELATORIOS)
         .filter(([, r]) => r.setor === setor)

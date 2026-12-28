@@ -123,7 +123,7 @@ export function ImoveisListPage() {
           <Button
             variant="contained"
             startIcon={<AddIcon />}
-            onClick={() => navigate(`/contabil/imoveis/novo${clienteId ? `?cliente=${clienteId}` : ''}`)}
+            onClick={() => navigate(`/patrimonio/imoveis/novo${clienteId ? `?cliente=${clienteId}` : ''}`)}
           >
             Novo imóvel
           </Button>
@@ -181,7 +181,7 @@ export function ImoveisListPage() {
             </TableHead>
             <TableBody>
               {imoveis.map((i) => (
-                <TableRow key={i.id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/contabil/imoveis/${i.id}/editar`)}>
+                <TableRow key={i.id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/patrimonio/imoveis/${i.id}/editar`)}>
                   <TableCell sx={{ fontWeight: 600 }}>{i.cliente_nome}</TableCell>
                   <TableCell>
                     <Mono>{i.numero_ordem}</Mono>

@@ -30,7 +30,14 @@ const norm = (s: unknown) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 
-const CAMPOS = QUADROS_IMOVEL.flatMap((q) => q.fields);
+/** Colunas que vão para o histórico anual do valor venal. */
+const CAMPOS_ANO = [
+  { key: 'exercicio', label: 'Exercício do valor venal' },
+  { key: 'valor_venal', label: 'Valor venal do imóvel na prefeitura (R$)' },
+  { key: 'aliquota', label: 'Alíquota do IPTU (%)' },
+];
+
+const CAMPOS = [...QUADROS_IMOVEL.flatMap((q) => q.fields), ...CAMPOS_ANO];
 
 /** Cabeçalho normalizado -> chave ('cliente' e 'numero_ordem' são especiais). */
 const MAPA: Map<string, string> = new Map();
@@ -50,7 +57,10 @@ const alias: Record<string, string> = {
   'valor venal do imovel na prefeitura': 'valor_venal',
   'valor da integralizacao compra': 'valor_integralizacao',
   'indice da atualizacao do ano': 'indice_atualizacao',
-  aliquota: 'dados_aliquota',
+  aliquota: 'aliquota',
+  exercicio: 'exercicio',
+  'valor venal': 'valor_venal',
+  'aliquota do iptu': 'aliquota',
   'valor de aquisicao do imovel': 'valor_aquisicao',
   'situacao do imovel': 'situacao',
   'processo de transferencia do imovel para a holding totalmente finalizado': 'transferencia_finalizada',
@@ -71,7 +81,9 @@ export function baixarModeloImoveis(): void {
     utilizacao: 'Locado',
     itbi_isencao_obtida: 'Sim',
     valor_integralizacao: '300000,00',
+    exercicio: String(new Date().getFullYear()),
     valor_venal: '350000,00',
+    aliquota: '0,5',
     valor_aquisicao: '300000,00',
     contabilizado: 'Sim',
     grupo_contabilizado: 'Imobilizado',
@@ -94,6 +106,8 @@ export function baixarModeloImoveis(): void {
     ['• Células em branco não apagam o que já está cadastrado.'],
     ['• Perguntas com "?": responda Sim ou Não.'],
     ['• Valores em reais: use o formato 1234,56 ou 1.234,56.'],
+    ['• Valor venal e alíquota vão para o histórico do ano informado em "Exercício do valor venal" (em branco: ano atual).'],
+    ['• Alíquota em %: digite 0,5 para 0,5% (célula comum, sem o formato de porcentagem do Excel).'],
     [],
     ['Opções aceitas'],
     ['Tipo do imóvel', 'Urbano, Rural'],

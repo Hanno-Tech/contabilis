@@ -1,11 +1,17 @@
 import { api } from './client';
-import type { Setor } from '../lib/setor';
+import type { Setor, SetorApp } from '../lib/setor';
 import type {
   Alteracao,
   ClienteContabilListItem,
   FichaContabil,
   FiltrosContabil,
   Imovel,
+  Contabilizacao,
+  EmpresaPatrimonio,
+  EmpresaPatrimonioItem,
+  Exercicio,
+  IndiceMunicipal,
+  ResultadoCalculo,
   Dashboard,
   Cliente,
   ClienteFicha,
@@ -116,8 +122,8 @@ export async function revelarCredenciais(id: string) {
 
 // ------------------------------------------------------------------ Alterações
 export interface AlteracaoQuery {
-  setor: Setor;
-  entidade?: 'cliente' | 'ocorrencia' | 'pendencia' | 'evento' | 'imovel';
+  setor: SetorApp;
+  entidade?: 'cliente' | 'ocorrencia' | 'pendencia' | 'evento' | 'imovel' | 'indice';
   entidade_id?: string;
   q?: string;
 }
@@ -277,7 +283,7 @@ export async function revelarSenhaSetor(id: string) {
 }
 
 // ----------------------------------------------------------------- Relatórios
-export async function listRelatorios(setor: Setor) {
+export async function listRelatorios(setor: SetorApp) {
   const { data } = await api.get<RelatorioResumo[]>('/relatorios', { params: { setor } });
   return data;
 }
@@ -394,5 +400,64 @@ export interface ResultadoImportacaoImoveis {
 
 export async function importarImoveis(linhas: unknown[]) {
   const { data } = await api.post<ResultadoImportacaoImoveis>('/imoveis/importar', { linhas });
+  return data;
+}
+
+// ------------------------------------------------------------ Setor patrimônio
+export async function listEmpresasPatrimonio() {
+  const { data } = await api.get<EmpresaPatrimonioItem[]>('/patrimonio/empresas');
+  return data;
+}
+
+export async function fetchEmpresaPatrimonio(clienteId: string) {
+  const { data } = await api.get<EmpresaPatrimonio>(`/patrimonio/empresas/${clienteId}`);
+  return data;
+}
+
+export async function salvarEmpresaPatrimonio(clienteId: string, payload: Record<string, unknown>) {
+  const { data } = await api.put<EmpresaPatrimonio>(`/patrimonio/empresas/${clienteId}`, payload);
+  return data;
+}
+
+export async function listExercicios(imovelId: string) {
+  const { data } = await api.get<Exercicio[]>(`/patrimonio/imoveis/${imovelId}/exercicios`);
+  return data;
+}
+
+export async function salvarExercicio(
+  imovelId: string,
+  ano: number,
+  payload: { valor_venal: number; aliquota: number | null; valor_iptu: number | null },
+) {
+  await api.put(`/patrimonio/imoveis/${imovelId}/exercicios/${ano}`, payload);
+}
+
+export async function excluirExercicio(imovelId: string, ano: number) {
+  await api.delete(`/patrimonio/imoveis/${imovelId}/exercicios/${ano}`);
+}
+
+export async function listIndices() {
+  const { data } = await api.get<{ indices: IndiceMunicipal[]; municipios: string[] }>('/patrimonio/indices');
+  return data;
+}
+
+export async function salvarIndice(payload: { municipio: string; exercicio: number; percentual: number }) {
+  const { data } = await api.put<{ calculos: ResultadoCalculo[] }>('/patrimonio/indices', payload);
+  return data;
+}
+
+export async function excluirIndice(id: string) {
+  await api.delete(`/patrimonio/indices/${id}`);
+}
+
+export async function calcularValoresVenais(exercicio: number) {
+  const { data } = await api.post<ResultadoCalculo>('/patrimonio/indices/calcular', { exercicio });
+  return data;
+}
+
+export async function fetchContabilizacao(clienteId: string, exercicio: number) {
+  const { data } = await api.get<Contabilizacao>('/patrimonio/contabilizacao', {
+    params: { cliente_id: clienteId, exercicio },
+  });
   return data;
 }

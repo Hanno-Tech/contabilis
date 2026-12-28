@@ -62,7 +62,7 @@ export interface Dashboard {
   eventos: EventoProximo[];
 }
 
-export type Entidade = 'cliente' | 'ocorrencia' | 'pendencia' | 'evento' | 'imovel';
+export type Entidade = 'cliente' | 'ocorrencia' | 'pendencia' | 'evento' | 'imovel' | 'indice';
 
 export interface Alteracao {
   id: string;
@@ -398,4 +398,66 @@ export interface Imovel extends Record<string, string | number | null> {
 export interface QuadroCamposRelatorio {
   quadro: string;
   campos: Array<{ chave: string; rotulo: string }>;
+}
+
+// ------------------------------------------------------------ Setor patrimônio
+export interface EmpresaPatrimonioItem {
+  cliente_id: string;
+  codigo: number;
+  nome: string;
+  cnpj: string | null;
+  situacao: string;
+  imoveis: number;
+  contas_configuradas: boolean;
+}
+
+export interface EmpresaPatrimonio {
+  cliente: { id: string; codigo: number; nome: string; cnpj: string | null };
+  dados: Record<string, string | number | null> | null;
+}
+
+/** Valor venal / IPTU de um imóvel em um ano. */
+export interface Exercicio {
+  exercicio: number;
+  valor_venal: number;
+  aliquota: number | null;
+  valor_iptu_informado: number | null;
+  valor_iptu: number | null;
+  indice: number | null;
+  origem: 'manual' | 'calculado';
+}
+
+export interface IndiceMunicipal {
+  id: string;
+  municipio: string;
+  exercicio: number;
+  percentual: number;
+}
+
+export interface ResultadoCalculo {
+  exercicio: number;
+  calculados: number;
+  semAlteracao: number;
+  ignorados: { imovel_id: string; descricao: string; motivo: string }[];
+}
+
+export interface Lancamento {
+  data: string;
+  conta_debito: string;
+  conta_credito: string;
+  valor: number;
+  codigo_historico: string;
+  complemento: string;
+  codigo_filial: string;
+  centro_custo_debito: string;
+  centro_custo_credito: string;
+}
+
+export interface Contabilizacao {
+  cliente: { codigo: number; nome: string };
+  exercicio: number;
+  faltando: string[];
+  incluidos: { imovel_id: string; numero_ordem: number; matricula: string; municipio: string | null; valor_iptu: number }[];
+  ignorados: { imovel_id: string; numero_ordem: number; motivo: string }[];
+  lancamentos: Lancamento[];
 }

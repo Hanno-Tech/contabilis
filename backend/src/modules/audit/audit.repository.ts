@@ -1,5 +1,7 @@
 import { db } from '../../db/index.js';
-import type { FieldChange, Setor } from '../../db/types.js';
+import type { FieldChange, Setor, SetorApp } from '../../db/types.js';
+import { CAMPOS_EMPRESA } from '../patrimonio/patrimonio.schema.js';
+import type { Exercicio } from '../patrimonio/exercicios.repository.js';
 import type { SessionUser } from '../../lib/jwt.js';
 import {
   CLIENTE_FOLHA_LABELS,
@@ -10,7 +12,7 @@ import {
 } from './audit.labels.js';
 import { CAMPOS_CONTABIL, CAMPOS_IMOVEL, rotulos } from '../contabil/contabil.campos.js';
 
-export type Entidade = 'cliente' | 'ocorrencia' | 'pendencia' | 'evento' | 'imovel';
+export type Entidade = 'cliente' | 'ocorrencia' | 'pendencia' | 'evento' | 'imovel' | 'indice';
 export type Acao = 'criou' | 'editou' | 'excluiu';
 
 /** Normaliza um valor de campo para string comparável (vazio → null). */
@@ -43,7 +45,7 @@ interface WriteArgs {
   usuario: SessionUser;
   alteracoes: FieldChange[];
   /** null = cadastro geral do cliente, que interessa aos dois setores. */
-  setor: Setor | null;
+  setor: SetorApp | null;
 }
 
 /** Grava um evento de auditoria. Nunca lança — auditoria não pode quebrar o fluxo. */
@@ -329,7 +331,74 @@ export async function registrarImovel(
     acao,
     usuario,
     alteracoes,
-    setor: 'contabil',
+    setor: 'patrimonio',
+  });
+}
+
+// ----------------------------------------------------------------- Patrimônio
+
+export async function registrarEmpresaPatrimonio(
+  usuario: SessionUser,
+  cliente: { id: string; codigo: number; nome: string },
+  before: Record<string, unknown> | null,
+  after: Record<string, unknown>,
+): Promise<void> {
+  const alteracoes = diffRegistro(before, after, CAMPOS_EMPRESA);
+  if (alteracoes.length === 0) return;
+  await writeAudit({
+    entidade: 'cliente',
+    entidade_id: cliente.id,
+    entidade_label: `${cliente.codigo} — ${cliente.nome}`,
+    acao: 'editou',
+    usuario,
+    alteracoes,
+    setor: 'patrimonio',
+  });
+}
+
+/** Valor venal / IPTU de um ano: entra na trilha como edição do imóvel. */
+export async function registrarExercicio(
+  usuario: SessionUser,
+  imovel: ImovelSnapshot,
+  ano: number,
+  before: Exercicio | null,
+  after: Exercicio | null,
+): Promise<void> {
+  const rotulosAno = {
+    valor_venal: `Valor venal ${ano}`,
+    aliquota: `Alíquota do IPTU ${ano} (%)`,
+    valor_iptu: `Valor do IPTU ${ano}`,
+  };
+  const alteracoes = diffRegistro(before as never, (after ?? {}) as never, rotulosAno);
+  if (alteracoes.length === 0) return;
+  await writeAudit({
+    entidade: 'imovel',
+    entidade_id: imovel.id,
+    entidade_label: `${imovel.cliente_nome} — imóvel nº ${imovel.numero_ordem}`,
+    acao: 'editou',
+    usuario,
+    alteracoes,
+    setor: 'patrimonio',
+  });
+}
+
+export async function registrarIndice(
+  usuario: SessionUser,
+  id: string,
+  municipio: string,
+  ano: number,
+  de: number | null,
+  para: number | null,
+): Promise<void> {
+  if (de === para) return;
+  await writeAudit({
+    entidade: 'indice',
+    entidade_id: id,
+    entidade_label: `${municipio} — ${ano}`,
+    acao: de === null ? 'criou' : para === null ? 'excluiu' : 'editou',
+    usuario,
+    alteracoes: [{ campo: 'percentual', rotulo: 'Índice (%)', de: normalize(de), para: normalize(para) }],
+    setor: 'patrimonio',
   });
 }
 
@@ -337,7 +406,7 @@ export async function registrarImovel(
 
 export interface AlteracaoFilters {
   /** Registros do setor e os do cadastro geral (setor NULL). */
-  setor: Setor;
+  setor: SetorApp;
   entidade?: Entidade;
   entidade_id?: string;
   q?: string;
