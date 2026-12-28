@@ -25,6 +25,7 @@ import { ReadField, SectionCard, SituacaoChip, formatDate, formatMoney } from '.
 import { SCALAR_CARDS } from '../lib/ficha-campos';
 import { quadroVisivel } from '../lib/listas';
 import type { ClienteFolha, CredencialRevelada } from '../types';
+import { copiarTexto } from '../lib/copiar';
 
 const TIPO_LABEL: Record<string, string> = {
   seguro_desemprego: 'Seguro Desemprego',
@@ -321,7 +322,7 @@ function SecretField({ label, value, masked }: { label: string; value: string | 
         </Typography>
         {value && (
           <Tooltip title="Copiar">
-            <IconButton size="small" onClick={() => navigator.clipboard.writeText(value)}>
+            <IconButton size="small" onClick={() => copiarTexto(value)}>
               <ContentCopyIcon sx={{ fontSize: 14 }} />
             </IconButton>
           </Tooltip>

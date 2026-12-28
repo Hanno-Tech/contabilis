@@ -31,6 +31,7 @@ import { deleteSenhaSetor, listSenhasSetor, revelarSenhaSetor } from '../api/res
 import { apiErrorMessage } from '../api/client';
 import { EmptyState } from '../components/ui';
 import { rota, type Setor } from '../lib/setor';
+import { copiarTexto } from '../lib/copiar';
 
 export function SenhasSetorListPage({ setor = 'pessoal' }: { setor?: Setor }) {
   const navigate = useNavigate();
@@ -155,7 +156,7 @@ export function SenhasSetorListPage({ setor = 'pessoal' }: { setor?: Setor }) {
                           </Typography>
                           {senhaRevelada && (
                             <Tooltip title="Copiar">
-                              <IconButton size="small" onClick={() => navigator.clipboard.writeText(senhaRevelada)}>
+                              <IconButton size="small" onClick={() => copiarTexto(senhaRevelada)}>
                                 <ContentCopyIcon sx={{ fontSize: 14 }} />
                               </IconButton>
                             </Tooltip>

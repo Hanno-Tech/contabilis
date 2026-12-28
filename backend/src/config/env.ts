@@ -64,4 +64,15 @@ export const env = {
    */
   corsOrigin,
   isProd,
+  /**
+   * Quantos proxies existem na frente da API. No Vercel é 1; no servidor
+   * próprio, sem proxy, use TRUST_PROXY=0 — senão qualquer máquina da rede
+   * forja o X-Forwarded-For e contorna o limite de tentativas de login.
+   */
+  trustProxy: Number(process.env.TRUST_PROXY ?? 1),
+  /**
+   * Pasta do app compilado (frontend/dist). Definida só no servidor próprio,
+   * onde a própria API serve as telas; no Vercel fica vazia.
+   */
+  staticDir: process.env.STATIC_DIR || null,
 };

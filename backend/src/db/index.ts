@@ -45,7 +45,8 @@ function sslConfig(): pg.PoolConfig['ssl'] {
 export const pool = new Pool({
   connectionString: env.databaseUrl,
   ssl: sslConfig(),
-  max: env.isProd ? 3 : 10,
+  // DB_POOL_MAX: no servidor próprio há um único processo atendendo todo mundo.
+  max: Number(process.env.DB_POOL_MAX) || (env.isProd ? 3 : 10),
   idleTimeoutMillis: 10_000,
   connectionTimeoutMillis: 10_000,
   // Permite que a instância serverless encerre sem esperar conexões ociosas.

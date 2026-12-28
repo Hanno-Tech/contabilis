@@ -41,44 +41,10 @@ Em produção: **https://contabilis.vercel.app** — Vercel (app + API) e Neon
 | Segredos | `JWT_SECRET` e `CREDENTIALS_ENCRYPTION_KEY` são **obrigatórios em produção** — a API se recusa a subir com os valores de exemplo do repositório. |
 | Convenção coletiva | Registrada como texto livre na ficha do cliente (nome da convenção, situação e recolhimento de contribuição), sem cadastro separado. |
 
-## Instalação automática no Windows (do zero, sem Node/Docker)
+## Servidor próprio (Windows, rede da empresa)
 
-Para colocar tudo de pé numa máquina Windows **sem nenhum pré-requisito**
-(sem Node, sem Docker, sem Git), use o instalador `setup-windows.ps1`. Ele
-instala Git, Node.js e PostgreSQL (nativo), clona este repositório, cria o
-banco, sobe o backend e o frontend e registra o alias `http://contabilis.local`.
-
-**Opção 1 — uma linha (PowerShell como Administrador):**
-
-```powershell
-irm https://raw.githubusercontent.com/Hanno-Tech/contabilis/main/setup-windows.ps1 | iex
-```
-
-**Opção 2 — baixar e executar:** baixe `setup-windows.bat` e `setup-windows.ps1`
-para a mesma pasta e dê um duplo-clique em `setup-windows.bat`.
-
-Ao final, o app abre sozinho em **http://contabilis.local**. O script é
-idempotente — pode rodar de novo a qualquer momento. Parâmetros (pasta de
-destino, portas, alias, senhas) podem ser passados ao `.ps1`; veja o cabeçalho
-do arquivo.
-
-> O alias `contabilis.local` é uma entrada `127.0.0.1` adicionada ao arquivo
-> `hosts` do Windows. O frontend é servido na porta 80 para que a URL fique
-> limpa (`http://contabilis.local`, sem `:porta`).
-
-### Desinstalar
-
-Para desfazer tudo o que o instalador fez, rode **`uninstall-windows.bat`**
-(duplo-clique). Ele encerra o app, remove o alias do `hosts`, apaga o banco e o
-usuário `contabilis` e remove a pasta do projeto. Por segurança ele **pergunta**
-antes de desinstalar Node, Git e PostgreSQL (que podem ser usados por outros
-projetos). Para remover **tudo** sem perguntar:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File uninstall-windows.ps1 -All -Force
-```
-
-Para remover só o app e manter os programas: adicione `-KeepPackages`.
+Instalação, migração do banco, backup e atualização em um servidor Windows:
+**[DEPLOY-SERVIDOR.md](./DEPLOY-SERVIDOR.md)**.
 
 ## Pré-requisitos (instalação manual)
 

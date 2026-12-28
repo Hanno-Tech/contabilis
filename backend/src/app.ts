@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -11,9 +12,9 @@ const ORIGEM_LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|contabilis\.local)(:\d
 export function createApp() {
   const app = express();
 
-  // Atrás do proxy do Vercel: faz req.ip refletir o X-Forwarded-For, do que
+  // Atrás de proxy (Vercel), faz req.ip refletir o X-Forwarded-For, do que
   // depende o rate limit do login.
-  app.set('trust proxy', 1);
+  app.set('trust proxy', env.trustProxy);
   app.disable('x-powered-by');
 
   // Cabeçalhos de segurança. A API só devolve JSON, então a CSP de documento
@@ -49,8 +50,33 @@ export function createApp() {
 
   app.use('/api', apiRouter);
 
+  if (env.staticDir) servirApp(app, resolve(env.staticDir));
+
   app.use(notFoundHandler);
   app.use(errorHandler);
 
   return app;
+}
+
+/**
+ * Serve o app compilado no mesmo endereço da API — o papel que o `vercel.json`
+ * cumpre no Vercel (arquivos estáticos, rotas do SPA e cabeçalhos).
+ */
+function servirApp(app: express.Express, pasta: string): void {
+  app.use((_req, res, next) => {
+    res.setHeader('X-Frame-Options', 'DENY');
+    next();
+  });
+  app.use(
+    '/assets',
+    express.static(resolve(pasta, 'assets'), {
+      immutable: true,
+      maxAge: '1y',
+    }),
+    // Arquivo que não existe é 404 — não pode cair no index.html.
+    notFoundHandler,
+  );
+  app.use(express.static(pasta));
+  // Qualquer outro GET fora de /api é rota do React: devolve o index.html.
+  app.get(/^(?!\/api(\/|$))/, (_req, res) => res.sendFile(resolve(pasta, 'index.html')));
 }
