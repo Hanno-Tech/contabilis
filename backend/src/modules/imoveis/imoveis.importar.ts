@@ -3,6 +3,8 @@ import { db } from '../../db/index.js';
 import { CAMPOS_IMOVEL, CAMPOS_IMOVEL_NUMERICOS } from '../contabil/contabil.campos.js';
 import { SITUACOES_IMOVEL, type ImovelInput } from './imoveis.schema.js';
 import * as repo from './imoveis.repository.js';
+import * as exercicios from '../patrimonio/exercicios.repository.js';
+import type { Exercicio } from '../patrimonio/exercicios.repository.js';
 
 /** Máximo de linhas por requisição (o front envia a planilha em lotes). */
 export const MAX_LINHAS_IMPORTACAO = 300;
@@ -111,6 +113,56 @@ function indexarClientes(clientes: ClienteRef[]) {
   };
 }
 
+/** Colunas da planilha que vão para o histórico anual, e não para o cadastro. */
+const CAMPOS_ANO: Record<string, string> = {
+  valor_venal: 'Valor venal',
+  exercicio: 'Exercício do valor venal',
+  aliquota: 'Alíquota do IPTU (%)',
+};
+
+interface DadosAno {
+  ano: number;
+  valorVenal: number | null;
+  aliquota: number | null;
+}
+
+function lerDadosAno(campos: Record<string, string | number | null>): DadosAno | null {
+  const ler = (key: string) => {
+    const v = campos[key];
+    if (vazio(v)) return null;
+    const n = lerNumero(typeof v === 'string' ? v.replace('%', '') : v!);
+    if (n === null || n < 0) throw new Error(`${CAMPOS_ANO[key]}: "${v}" não é um número válido`);
+    return n;
+  };
+  const valorVenal = ler('valor_venal');
+  const aliquota = ler('aliquota');
+  const ano = ler('exercicio');
+  if (valorVenal === null && aliquota === null) return null;
+  if (ano !== null && (!Number.isInteger(ano) || ano < 1900 || ano > 2200)) {
+    throw new Error(`Exercício "${campos.exercicio}" inválido`);
+  }
+  if (aliquota !== null && aliquota > 100) throw new Error('Alíquota acima de 100%');
+  return { ano: ano ?? new Date().getFullYear(), valorVenal, aliquota };
+}
+
+/** Grava o valor venal/alíquota do ano; devolve null se nada mudou. */
+async function gravarDadosAno(imovelId: string, dados: DadosAno) {
+  const antes = await exercicios.obter(imovelId, dados.ano);
+  const valorVenal = dados.valorVenal ?? antes?.valor_venal ?? null;
+  if (valorVenal === null) throw new Error(`Informe o valor venal de ${dados.ano} junto com a alíquota`);
+  const aliquota = dados.aliquota ?? antes?.aliquota ?? null;
+  if (antes && antes.valor_venal === valorVenal && antes.aliquota === aliquota) return null;
+  const mesmoVenal = antes?.valor_venal === valorVenal;
+  await exercicios.salvar(imovelId, dados.ano, {
+    valor_venal: valorVenal,
+    aliquota,
+    valor_iptu: antes?.valor_iptu_informado ?? null,
+    indice: mesmoVenal ? antes.indice : null,
+    origem: mesmoVenal ? antes.origem : 'manual',
+  });
+  return { ano: dados.ano, antes, depois: (await exercicios.obter(imovelId, dados.ano))! };
+}
+
 /**
  * Importa imóveis de uma planilha. O imóvel é identificado por cliente + nº de
  * ordem (ou, sem o número, pela matrícula): se já existe, é atualizado; senão,
@@ -119,6 +171,7 @@ function indexarClientes(clientes: ClienteRef[]) {
 export async function importarImoveis(
   entrada: ImportarInput,
   registrar: (acao: 'criou' | 'editou', antes: unknown, depois: unknown) => Promise<void>,
+  registrarAno: (imovel: unknown, ano: number, antes: Exercicio | null, depois: Exercicio) => Promise<void>,
 ): Promise<ResultadoImportacao> {
   const clientes = await db.selectFrom('clientes').select(['id', 'codigo', 'nome', 'cnpj']).execute();
   const achaCliente = indexarClientes(clientes as ClienteRef[]);
@@ -147,6 +200,8 @@ export async function importarImoveis(
         if (!(key in rotuloDe) || vazio(bruto)) continue;
         valores[key] = normalizar(key, rotuloDe[key], bruto!);
       }
+
+      const dadosAno = lerDadosAno(l.campos);
 
       // Localiza o imóvel existente.
       let existente = numero
@@ -185,7 +240,11 @@ export async function importarImoveis(
           return CAMPOS_IMOVEL_NUMERICOS.has(key) ? Number(atual) !== novo : String(atual) !== novo;
         });
         if (!mudou) {
-          res.semAlteracao += 1;
+          const gravado = dadosAno ? await gravarDadosAno(antes.id, dadosAno) : null;
+          if (gravado) {
+            await registrarAno(antes, gravado.ano, gravado.antes, gravado.depois);
+            res.atualizados += 1;
+          } else res.semAlteracao += 1;
           continue;
         }
         const merged: Record<string, unknown> = { cliente_id: cliente.id, situacao: antes.situacao };
@@ -197,12 +256,19 @@ export async function importarImoveis(
         if (nova === null) throw new Error('Imóvel alterado por outro usuário durante a importação');
         const depois = await repo.getImovel(antes.id);
         await registrar('editou', antes, depois);
+        const gravado = dadosAno ? await gravarDadosAno(antes.id, dadosAno) : null;
+        if (gravado) await registrarAno(depois, gravado.ano, gravado.antes, gravado.depois);
         res.atualizados += 1;
       } else {
+        if (dadosAno && dadosAno.valorVenal === null) {
+          throw new Error(`Informe o valor venal de ${dadosAno.ano} junto com a alíquota`);
+        }
         const input = { cliente_id: cliente.id, numero_ordem: numero, situacao: 'Ativo', ...valores } as ImovelInput;
         const id = await repo.createImovel(input);
         const depois = await repo.getImovel(id);
         await registrar('criou', null, depois);
+        const gravado = dadosAno ? await gravarDadosAno(id, dadosAno) : null;
+        if (gravado) await registrarAno(depois, gravado.ano, null, gravado.depois);
         res.criados += 1;
       }
     } catch (e) {

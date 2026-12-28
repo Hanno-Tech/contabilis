@@ -26,7 +26,7 @@ import { fetchCamposPersonalizado, fetchRelatorio, gerarRelatorioPersonalizado, 
 import type { Relatorio } from '../types';
 import { EmptyState } from '../components/ui';
 import { exportRelatorioExcel } from '../lib/exportExcel';
-import type { Setor } from '../lib/setor';
+import type { SetorApp } from '../lib/setor';
 import { CampoData } from '../components/CampoData';
 import { SeletorCampos } from '../components/SeletorCampos';
 
@@ -96,7 +96,7 @@ function filtrarLinhas(
   });
 }
 
-export function RelatoriosPage({ setor = 'pessoal' }: { setor?: Setor }) {
+export function RelatoriosPage({ setor = 'pessoal' }: { setor?: SetorApp }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [busca, setBusca] = useState('');
   const [dataDe, setDataDe] = useState('');

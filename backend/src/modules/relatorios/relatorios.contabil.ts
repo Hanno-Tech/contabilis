@@ -1,3 +1,4 @@
+import { ultimoPorImovel } from '../patrimonio/exercicios.repository.js';
 import { db } from '../../db/index.js';
 import {
   CAMPOS_CONTABIL,
@@ -95,6 +96,7 @@ export async function relControleImoveis(): Promise<Relatorio> {
     .select([
       'clientes.codigo',
       'clientes.nome',
+      'imoveis.id',
       'imoveis.numero_ordem',
       ...CAMPOS_IMOVEL.map((c) => `imoveis.${c.key}` as const),
     ])
@@ -102,11 +104,17 @@ export async function relControleImoveis(): Promise<Relatorio> {
     .orderBy('imoveis.numero_ordem')
     .execute();
 
+  const ultimos = await ultimoPorImovel();
+  const grupoIptu = 'IPTU (último exercício)';
+
   const colunas: Coluna[] = [
     { key: 'codigo', label: 'Código da empresa' },
     { key: 'nome', label: 'Cliente' },
     { key: 'numero_ordem', label: 'Número de ordem' },
     ...CAMPOS_IMOVEL.map(({ key, label, grupo }) => ({ key, label, grupo })),
+    { key: 'exercicio', label: 'Exercício', grupo: grupoIptu },
+    { key: 'valor_venal', label: 'Valor venal', grupo: grupoIptu },
+    { key: 'valor_iptu', label: 'Valor do IPTU', grupo: grupoIptu },
   ];
 
   return {
@@ -122,6 +130,10 @@ export async function relControleImoveis(): Promise<Relatorio> {
       for (const c of CAMPOS_IMOVEL) {
         linha[c.key] = CAMPOS_IMOVEL_NUMERICOS.has(c.key) ? fmtMoeda(row[c.key]) : texto(row[c.key]);
       }
+      const ultimo = ultimos.get(r.id);
+      linha.exercicio = ultimo?.exercicio ?? null;
+      linha.valor_venal = fmtMoeda(ultimo?.valor_venal ?? null);
+      linha.valor_iptu = fmtMoeda(ultimo?.valor_iptu ?? null);
       return linha;
     }),
   };

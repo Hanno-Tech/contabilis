@@ -11,6 +11,7 @@ import { senhasSetorRouter } from './modules/senhas-setor/senhas-setor.routes.js
 import { entidadesRouter } from './modules/entidades/entidades.routes.js';
 import { contabilRouter } from './modules/contabil/contabil.routes.js';
 import { imoveisRouter } from './modules/imoveis/imoveis.routes.js';
+import { patrimonioRouter } from './modules/patrimonio/patrimonio.routes.js';
 
 export const apiRouter = Router();
 
@@ -27,3 +28,4 @@ apiRouter.use('/senhas-setor', senhasSetorRouter);
 apiRouter.use('/entidades', entidadesRouter);
 apiRouter.use('/contabil', contabilRouter);
 apiRouter.use('/imoveis', imoveisRouter);
+apiRouter.use('/patrimonio', patrimonioRouter);

@@ -19,6 +19,7 @@ import { apiErrorMessage, isConflict } from '../api/client';
 import { createImovel, deleteImovel, fetchImovel, listClientes, updateImovel } from '../api/resources';
 import { campoEditavel } from '../components/CampoEditavel';
 import { SectionCard } from '../components/ui';
+import { ValorVenalCard } from '../components/ValorVenalCard';
 import { CHAVES_IMOVEL, CHAVES_IMOVEL_NUMERICAS, QUADROS_IMOVEL } from '../lib/contabil-campos';
 
 const vazio = () => ({ ...Object.fromEntries(CHAVES_IMOVEL.map((k) => [k, ''])), situacao: 'Ativo' });
@@ -54,7 +55,7 @@ export function ImovelFormPage({ mode }: { mode: 'create' | 'edit' }) {
   }, [imovel]);
 
   const setField = (key: string, value: string) => setForm((f) => ({ ...f, [key]: value }));
-  const voltar = () => navigate('/contabil/imoveis');
+  const voltar = () => navigate('/patrimonio/imoveis');
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -78,10 +79,12 @@ export function ImovelFormPage({ mode }: { mode: 'create' | 'edit' }) {
     setSaving(true);
     try {
       if (isEdit) await updateImovel(id, { ...payload, version });
-      else await createImovel(payload);
+      const criado = isEdit ? null : await createImovel(payload);
       queryClient.invalidateQueries({ queryKey: ['imoveis'] });
       queryClient.invalidateQueries({ queryKey: ['imovel', id] });
-      voltar();
+      // Imóvel novo segue para a edição, onde se lança o valor venal.
+      if (criado) navigate(`/patrimonio/imoveis/${criado.id}/editar`, { replace: true });
+      else voltar();
     } catch (err) {
       if (isConflict(err)) setConflict(true);
       else setError(apiErrorMessage(err, 'Não foi possível salvar o imóvel.'));
@@ -111,7 +114,7 @@ export function ImovelFormPage({ mode }: { mode: 'create' | 'edit' }) {
 
   return (
     <Box component="form" onSubmit={handleSubmit}>
-      <Button startIcon={<ArrowBackIcon />} component={RouterLink} to="/contabil/imoveis" sx={{ mb: 2 }}>
+      <Button startIcon={<ArrowBackIcon />} component={RouterLink} to="/patrimonio/imoveis" sx={{ mb: 2 }}>
         Voltar
       </Button>
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
@@ -156,6 +159,14 @@ export function ImovelFormPage({ mode }: { mode: 'create' | 'edit' }) {
         </Grid>
       </SectionCard>
 
+      {isEdit ? (
+        <ValorVenalCard imovelId={id} rural={form.tipo === 'Rural'} />
+      ) : (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Depois de salvar o imóvel, lance aqui o valor venal de cada ano.
+        </Alert>
+      )}
+
       {QUADROS_IMOVEL.map((q) => (
         <SectionCard key={q.title} title={q.title}>
           {q.nota && (
@@ -170,7 +181,7 @@ export function ImovelFormPage({ mode }: { mode: 'create' | 'edit' }) {
       ))}
 
       <Stack direction="row" spacing={2} justifyContent="flex-end">
-        <Button component={RouterLink} to="/contabil/imoveis">
+        <Button component={RouterLink} to="/patrimonio/imoveis">
           Cancelar
         </Button>
         <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={saving}>

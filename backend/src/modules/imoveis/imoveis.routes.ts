@@ -7,7 +7,7 @@ import * as repo from './imoveis.repository.js';
 import { importarImoveis, importarSchema, type ImportarInput } from './imoveis.importar.js';
 import * as audit from '../audit/audit.repository.js';
 
-/** Controle de imóveis dos clientes (setor contábil). */
+/** Controle de imóveis dos clientes (setor de patrimônio). */
 export const imoveisRouter = Router();
 imoveisRouter.use(requireAuth);
 
@@ -47,9 +47,13 @@ imoveisRouter.post(
   '/importar',
   validateBody(importarSchema),
   asyncHandler(async (req, res) => {
-    const resultado = await importarImoveis(req.body as ImportarInput, async (acao, antes, depois) => {
-      if (depois) await audit.registrarImovel(req.user!, acao, antes as never, depois as never);
-    });
+    const resultado = await importarImoveis(
+      req.body as ImportarInput,
+      async (acao, antes, depois) => {
+        if (depois) await audit.registrarImovel(req.user!, acao, antes as never, depois as never);
+      },
+      (imovel, ano, antes, depois) => audit.registrarExercicio(req.user!, imovel as never, ano, antes, depois),
+    );
     res.json(resultado);
   }),
 );

@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { LoginPage } from './pages/LoginPage';
@@ -25,6 +25,15 @@ import { ContabilClienteDetailPage } from './pages/ContabilClienteDetailPage';
 import { ContabilClienteFormPage } from './pages/ContabilClienteFormPage';
 import { ImoveisListPage } from './pages/ImoveisListPage';
 import { ImovelFormPage } from './pages/ImovelFormPage';
+import { PatrimonioEmpresasPage } from './pages/PatrimonioEmpresasPage';
+import { PatrimonioEmpresaPage } from './pages/PatrimonioEmpresaPage';
+import { IndicesPage } from './pages/IndicesPage';
+import { ContabilizacaoPage } from './pages/ContabilizacaoPage';
+
+function RedirecionaImoveis() {
+  const { pathname, search } = useLocation();
+  return <Navigate to={pathname.replace('/contabil', '/patrimonio') + search} replace />;
+}
 
 export default function App() {
   return (
@@ -62,9 +71,8 @@ export default function App() {
           <Route path="/contabil/clientes" element={<ContabilClientesListPage />} />
           <Route path="/contabil/clientes/:id" element={<ContabilClienteDetailPage />} />
           <Route path="/contabil/clientes/:id/editar" element={<ContabilClienteFormPage />} />
-          <Route path="/contabil/imoveis" element={<ImoveisListPage />} />
-          <Route path="/contabil/imoveis/novo" element={<ImovelFormPage mode="create" />} />
-          <Route path="/contabil/imoveis/:id/editar" element={<ImovelFormPage mode="edit" />} />
+          {/* Os imóveis saíram do contábil: links antigos vão para o patrimônio */}
+          <Route path="/contabil/imoveis/*" element={<RedirecionaImoveis />} />
           <Route path="/contabil/ocorrencias" element={<OcorrenciasListPage key="contabil" setor="contabil" />} />
           <Route path="/contabil/ocorrencias/nova" element={<OcorrenciaFormPage key="contabil" mode="create" setor="contabil" />} />
           <Route path="/contabil/ocorrencias/:id/editar" element={<OcorrenciaFormPage key="contabil" mode="edit" setor="contabil" />} />
@@ -79,6 +87,18 @@ export default function App() {
           <Route path="/contabil/senhas-setor/:id/editar" element={<SenhaSetorFormPage key="contabil" mode="edit" setor="contabil" />} />
           <Route path="/contabil/relatorios" element={<RelatoriosPage key="contabil" setor="contabil" />} />
           <Route path="/contabil/alteracoes" element={<AlteracoesPage key="contabil" setor="contabil" />} />
+
+          {/* Setor de patrimônio */}
+          <Route path="/patrimonio" element={<Navigate to="/patrimonio/empresas" replace />} />
+          <Route path="/patrimonio/empresas" element={<PatrimonioEmpresasPage />} />
+          <Route path="/patrimonio/empresas/:id" element={<PatrimonioEmpresaPage />} />
+          <Route path="/patrimonio/imoveis" element={<ImoveisListPage />} />
+          <Route path="/patrimonio/imoveis/novo" element={<ImovelFormPage key="novo" mode="create" />} />
+          <Route path="/patrimonio/imoveis/:id/editar" element={<ImovelFormPage key="editar" mode="edit" />} />
+          <Route path="/patrimonio/indices" element={<IndicesPage />} />
+          <Route path="/patrimonio/contabilizacao" element={<ContabilizacaoPage />} />
+          <Route path="/patrimonio/relatorios" element={<RelatoriosPage key="patrimonio" setor="patrimonio" />} />
+          <Route path="/patrimonio/alteracoes" element={<AlteracoesPage key="patrimonio" setor="patrimonio" />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

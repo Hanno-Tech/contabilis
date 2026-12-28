@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Setor } from '../db/types.js';
+import type { Setor, SetorApp } from '../db/types.js';
 
 /**
  * Setores do escritório. Ocorrências, pendências, eventos futuros, senhas e
@@ -16,4 +16,9 @@ export const setorSchema = z.enum(SETORES).default('pessoal');
  */
 export function setorDaQuery(value: unknown): Setor {
   return value === 'contabil' ? 'contabil' : 'pessoal';
+}
+
+/** Como `setorDaQuery`, para as telas que o patrimônio também tem (relatórios e alterações). */
+export function setorAppDaQuery(value: unknown): SetorApp {
+  return value === 'patrimonio' ? 'patrimonio' : setorDaQuery(value);
 }

@@ -2,6 +2,7 @@ import EventNoteIcon from '@mui/icons-material/EventNote';
 import HomeWorkOutlinedIcon from '@mui/icons-material/HomeWorkOutlined';
 import GroupsIcon from '@mui/icons-material/Groups';
 import HistoryIcon from '@mui/icons-material/History';
+import PercentIcon from '@mui/icons-material/Percent';
 import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
 import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined';
 import SearchIcon from '@mui/icons-material/Search';
@@ -23,7 +24,7 @@ import { useNavigate } from 'react-router-dom';
 import { listAlteracoes } from '../api/resources';
 import { EmptyState, Mono } from '../components/ui';
 import { isoParaBr, mesIsoParaBr } from '../lib/datas';
-import { rota, type Setor } from '../lib/setor';
+import { rota, type SetorApp } from '../lib/setor';
 import type { Alteracao, Entidade, FieldChange } from '../types';
 
 /** Formata um ISO timestamp em 'DD/MM/AAAA às HH:MM'. */
@@ -87,31 +88,37 @@ const ENTIDADE_CONFIG = {
     label: 'cliente',
     artigo: 'o',
     icon: <GroupsIcon />,
-    destino: (id: string, setor: Setor) => rota(setor, `/clientes/${id}`),
+    destino: (id: string, setor: SetorApp) => rota(setor, `/clientes/${id}`),
   },
   ocorrencia: {
     label: 'ocorrência',
     artigo: 'a',
     icon: <ReportProblemOutlinedIcon />,
-    destino: (id: string, setor: Setor) => rota(setor, `/ocorrencias/${id}/editar`),
+    destino: (id: string, setor: SetorApp) => rota(setor, `/ocorrencias/${id}/editar`),
   },
   pendencia: {
     label: 'pendência',
     artigo: 'a',
     icon: <PlaylistAddCheckIcon />,
-    destino: (id: string, setor: Setor) => rota(setor, `/pendencias/${id}/editar`),
+    destino: (id: string, setor: SetorApp) => rota(setor, `/pendencias/${id}/editar`),
   },
   evento: {
     label: 'evento futuro',
     artigo: 'o',
     icon: <EventNoteIcon />,
-    destino: (id: string, setor: Setor) => rota(setor, `/eventos-futuros/${id}/editar`),
+    destino: (id: string, setor: SetorApp) => rota(setor, `/eventos-futuros/${id}/editar`),
   },
   imovel: {
     label: 'imóvel',
     artigo: 'o',
     icon: <HomeWorkOutlinedIcon />,
-    destino: (id: string) => `/contabil/imoveis/${id}/editar`,
+    destino: (id: string) => `/patrimonio/imoveis/${id}/editar`,
+  },
+  indice: {
+    label: 'índice municipal',
+    artigo: 'o',
+    icon: <PercentIcon />,
+    destino: () => '/patrimonio/indices',
   },
 } as const;
 
@@ -121,7 +128,7 @@ const ACAO_CONFIG = {
   excluiu: { verbo: 'excluiu', chip: 'Exclusão', color: 'error' as const },
 };
 
-function AlteracaoCard({ item, setor }: { item: Alteracao; setor: Setor }) {
+function AlteracaoCard({ item, setor }: { item: Alteracao; setor: SetorApp }) {
   const navigate = useNavigate();
   const entidade = ENTIDADE_CONFIG[item.entidade];
   const acao = ACAO_CONFIG[item.acao];
@@ -173,7 +180,7 @@ function AlteracaoCard({ item, setor }: { item: Alteracao; setor: Setor }) {
   );
 }
 
-export function AlteracoesPage({ setor = 'pessoal' }: { setor?: Setor }) {
+export function AlteracoesPage({ setor = 'pessoal' }: { setor?: SetorApp }) {
   const [q, setQ] = useState('');
   const [entidade, setEntidade] = useState<'' | Entidade>('');
 
@@ -224,10 +231,11 @@ export function AlteracoesPage({ setor = 'pessoal' }: { setor?: Setor }) {
           >
             <MenuItem value="">Todos</MenuItem>
             <MenuItem value="cliente">Clientes</MenuItem>
-            <MenuItem value="ocorrencia">Ocorrências</MenuItem>
-            <MenuItem value="pendencia">Pendências</MenuItem>
-            <MenuItem value="evento">Eventos futuros</MenuItem>
-            {setor === 'contabil' && <MenuItem value="imovel">Imóveis</MenuItem>}
+            {setor !== 'patrimonio' && <MenuItem value="ocorrencia">Ocorrências</MenuItem>}
+            {setor !== 'patrimonio' && <MenuItem value="pendencia">Pendências</MenuItem>}
+            {setor !== 'patrimonio' && <MenuItem value="evento">Eventos futuros</MenuItem>}
+            {setor === 'patrimonio' && <MenuItem value="imovel">Imóveis</MenuItem>}
+            {setor === 'patrimonio' && <MenuItem value="indice">Índices</MenuItem>}
           </TextField>
         </Stack>
       </Paper>

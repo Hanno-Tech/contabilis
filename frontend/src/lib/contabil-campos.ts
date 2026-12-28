@@ -269,10 +269,8 @@ export const QUADROS_IMOVEL: {
     ],
   },
   {
-    title: 'Informações para o cálculo anual do IPTU',
+    title: 'Informações sobre o IPTU',
     fields: [
-      { key: 'valor_venal', label: 'Valor venal do imóvel na prefeitura (R$)', type: 'number' },
-      { key: 'indice_atualizacao', label: 'Índice de atualização do ano' },
       { key: 'dados_aliquota', label: 'Dados para achar a alíquota', type: 'multiline', wide: true },
     ],
   },
@@ -297,7 +295,6 @@ export const CHAVES_IMOVEL_NUMERICAS = new Set([
   'valor_integralizacao',
   'valor_ipca',
   'valor_referencial_sinter',
-  'valor_venal',
   'valor_aquisicao',
 ]);
 

@@ -18,6 +18,9 @@ type Numeric = ColumnType<string, string | number | null, string | number | null
 /** Setor dono do registro (ocorrências, pendências, eventos, senhas). */
 export type Setor = 'pessoal' | 'contabil';
 
+/** Setores com trilha de alterações e relatórios. O patrimônio não tem os registros dos demais. */
+export type SetorApp = Setor | 'patrimonio';
+
 /**
  * Cliente — apenas as informações gerais (identidade). É a tabela central
  * referenciada pelos demais módulos. Os dados operacionais ficam em
@@ -163,7 +166,7 @@ export interface AlteracoesTable {
   usuario_nome: string | null;
   alteracoes: ColumnType<FieldChange[], string, string>;
   /** NULL = cadastro geral do cliente, de interesse dos dois setores. */
-  setor: Setor | null;
+  setor: SetorApp | null;
   created_at: Generated<Timestamp>;
 }
 
@@ -330,6 +333,48 @@ export interface ClienteContabilTable {
 }
 
 /** Controle de imóveis dos clientes (planilha FRSoc-019). */
+/** Dados gerais de cada empresa no setor de patrimônio (1:1 com `clientes`). */
+export interface PatrimonioEmpresaTable {
+  id: Generated<string>;
+  cliente_id: string;
+  iptu_anual_debito: string | null;
+  iptu_anual_credito: string | null;
+  iptu_anual_historico: string | null;
+  iptu_mensal_debito: string | null;
+  iptu_mensal_credito: string | null;
+  iptu_mensal_historico: string | null;
+  codigo_filial: string | null;
+  centro_custo_debito: string | null;
+  centro_custo_credito: string | null;
+  observacoes: string | null;
+  version: Generated<number>;
+  created_at: Generated<Timestamp>;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface ImovelExerciciosTable {
+  id: Generated<string>;
+  imovel_id: string;
+  exercicio: number;
+  valor_venal: string;
+  aliquota: string | null;
+  valor_iptu: string | null;
+  indice: string | null;
+  origem: 'manual' | 'calculado';
+  created_at: Generated<Timestamp>;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface IndicesMunicipaisTable {
+  id: Generated<string>;
+  municipio: string;
+  municipio_chave: string;
+  exercicio: number;
+  percentual: string;
+  created_at: Generated<Timestamp>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface ImoveisTable {
   id: Generated<string>;
   cliente_id: string;
@@ -356,8 +401,6 @@ export interface ImoveisTable {
   valor_integralizacao: Numeric | null;
   valor_ipca: Numeric | null;
   valor_referencial_sinter: Numeric | null;
-  valor_venal: Numeric | null;
-  indice_atualizacao: string | null;
   dados_aliquota: string | null;
   valor_aquisicao: Numeric | null;
   contabilizado: string | null;
@@ -384,4 +427,7 @@ export interface Database {
   entidades: EntidadesTable;
   cliente_contabil: ClienteContabilTable;
   imoveis: ImoveisTable;
+  patrimonio_empresa: PatrimonioEmpresaTable;
+  imovel_exercicios: ImovelExerciciosTable;
+  indices_municipais: IndicesMunicipaisTable;
 }
