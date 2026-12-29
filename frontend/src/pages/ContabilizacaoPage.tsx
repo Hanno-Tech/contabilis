@@ -25,9 +25,9 @@ import { fetchContabilizacao, listClientes } from '../api/resources';
 import { SectionCard } from '../components/ui';
 import { isoParaBr } from '../lib/datas';
 import { moeda } from '../lib/formatos';
-import { baixarPlanilhaLancamentos } from '../lib/planilha-lancamentos';
+import { baixarArquivoLancamentos } from '../lib/arquivo-lancamentos';
 
-/** Planilha de lançamentos contábeis do IPTU, uma empresa por vez. */
+/** Arquivo de lançamentos contábeis do IPTU, uma empresa por vez. */
 export function ContabilizacaoPage() {
   const [searchParams] = useSearchParams();
   const [clienteId, setClienteId] = useState(searchParams.get('cliente') ?? '');
@@ -64,9 +64,9 @@ export function ContabilizacaoPage() {
             variant="contained"
             startIcon={<FileDownloadOutlinedIcon />}
             disabled={isFetching || !data?.lancamentos.length}
-            onClick={() => data && baixarPlanilhaLancamentos(data.lancamentos, `lancamentos-iptu-${data.cliente.codigo}-${data.exercicio}.xlsx`)}
+            onClick={() => data && baixarArquivoLancamentos(data.lancamentos, `lancamentos-iptu-${data.cliente.codigo}-${data.exercicio}.csv`)}
           >
-            Gerar planilha
+            Gerar arquivo
           </Button>
         </Stack>
       </Paper>
@@ -91,7 +91,7 @@ export function ContabilizacaoPage() {
           )}
           {data.ignorados.length > 0 && (
             <Alert severity="info" sx={{ mb: 2 }}>
-              {data.ignorados.length} imóvel(is) fora da planilha:
+              {data.ignorados.length} imóvel(is) fora do arquivo:
               <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2 }}>
                 {data.ignorados.map((i) => (
                   <li key={i.imovel_id}>

@@ -12,7 +12,7 @@ import { contabilizarIptu } from './contabilizacao.js';
 import * as exercicios from './exercicios.repository.js';
 import { calcularSchema, empresaSchema, exercicioSchema, indiceSchema } from './patrimonio.schema.js';
 
-/** Setor de patrimônio: dados por empresa, valor venal, índices e contabilização. */
+/** Setor de imóveis: dados por empresa, valor venal, índices e contabilização. */
 export const patrimonioRouter = Router();
 patrimonioRouter.use(requireAuth);
 

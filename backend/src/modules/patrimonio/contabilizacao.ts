@@ -4,7 +4,7 @@ import { lancamentosIptu } from './calculo.js';
 import { obter } from './exercicios.repository.js';
 import { CAMPOS_EMPRESA, type CampoEmpresa } from './patrimonio.schema.js';
 
-/** Uma linha da planilha de importação de lançamentos contábeis. */
+/** Uma linha do arquivo de importação de lançamentos contábeis. */
 export interface Lancamento {
   data: string;
   conta_debito: string;

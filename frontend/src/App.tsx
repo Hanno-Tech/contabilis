@@ -71,7 +71,7 @@ export default function App() {
           <Route path="/contabil/clientes" element={<ContabilClientesListPage />} />
           <Route path="/contabil/clientes/:id" element={<ContabilClienteDetailPage />} />
           <Route path="/contabil/clientes/:id/editar" element={<ContabilClienteFormPage />} />
-          {/* Os imóveis saíram do contábil: links antigos vão para o patrimônio */}
+          {/* Os imóveis saíram do contábil: links antigos vão para o setor de imóveis */}
           <Route path="/contabil/imoveis/*" element={<RedirecionaImoveis />} />
           <Route path="/contabil/ocorrencias" element={<OcorrenciasListPage key="contabil" setor="contabil" />} />
           <Route path="/contabil/ocorrencias/nova" element={<OcorrenciaFormPage key="contabil" mode="create" setor="contabil" />} />
@@ -88,7 +88,7 @@ export default function App() {
           <Route path="/contabil/relatorios" element={<RelatoriosPage key="contabil" setor="contabil" />} />
           <Route path="/contabil/alteracoes" element={<AlteracoesPage key="contabil" setor="contabil" />} />
 
-          {/* Setor de patrimônio */}
+          {/* Setor de imóveis (rotas em /patrimonio) */}
           <Route path="/patrimonio" element={<Navigate to="/patrimonio/empresas" replace />} />
           <Route path="/patrimonio/empresas" element={<PatrimonioEmpresasPage />} />
           <Route path="/patrimonio/empresas/:id" element={<PatrimonioEmpresaPage />} />

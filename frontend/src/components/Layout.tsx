@@ -85,7 +85,7 @@ const navEntries: NavEntry[] = [
   },
   {
     kind: 'group',
-    label: 'Setor de patrimônio',
+    label: 'Setor de imóveis',
     icon: <HomeWorkOutlinedIcon fontSize="small" />,
     children: [
       { to: '/patrimonio/empresas', label: 'Informações Gerais', icon: <GroupsIcon fontSize="small" /> },
@@ -126,7 +126,7 @@ function Brand() {
           Contabilis
         </Typography>
         <Typography variant="caption" color="text.secondary">
-          Pessoal · Contábil · Patrimônio
+          Pessoal · Contábil · Imóveis
         </Typography>
       </Box>
     </Stack>
