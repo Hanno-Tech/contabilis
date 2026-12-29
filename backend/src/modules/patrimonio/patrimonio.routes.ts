@@ -4,6 +4,7 @@ import { db } from '../../db/index.js';
 import { asyncHandler, BadRequest, Conflict, NotFound } from '../../lib/errors.js';
 import type { SessionUser } from '../../lib/jwt.js';
 import { requireAuth } from '../../middleware/auth.js';
+import { exigir } from '../../middleware/permissao.js';
 import { validateBody } from '../../middleware/validate.js';
 import * as audit from '../audit/audit.repository.js';
 import { getImovel } from '../imoveis/imoveis.repository.js';
@@ -28,6 +29,7 @@ function lerAno(v: unknown): number {
 
 patrimonioRouter.get(
   '/empresas',
+  exigir('patrimonio.informacoes', 'ver'),
   asyncHandler(async (_req, res) => {
     const rows = await db
       .selectFrom('clientes')
@@ -71,6 +73,7 @@ async function obterEmpresa(clienteId: string) {
 
 patrimonioRouter.get(
   '/empresas/:clienteId',
+  exigir('patrimonio.informacoes', 'ver'),
   asyncHandler(async (req, res) => {
     res.json(await obterEmpresa(req.params.clienteId));
   }),
@@ -78,6 +81,7 @@ patrimonioRouter.get(
 
 patrimonioRouter.put(
   '/empresas/:clienteId',
+  exigir('patrimonio.informacoes', 'editar'),
   validateBody(empresaSchema),
   asyncHandler(async (req, res) => {
     const { clienteId } = req.params;
@@ -114,6 +118,7 @@ async function imovelOu404(id: string) {
 
 patrimonioRouter.get(
   '/imoveis/:id/exercicios',
+  exigir('patrimonio.imoveis', 'ver'),
   asyncHandler(async (req, res) => {
     await imovelOu404(req.params.id);
     res.json(await exercicios.listarDoImovel(req.params.id));
@@ -122,6 +127,7 @@ patrimonioRouter.get(
 
 patrimonioRouter.put(
   '/imoveis/:id/exercicios/:ano',
+  exigir('patrimonio.imoveis', 'editar'),
   validateBody(exercicioSchema),
   asyncHandler(async (req, res) => {
     const imovel = await imovelOu404(req.params.id);
@@ -145,6 +151,7 @@ patrimonioRouter.put(
 
 patrimonioRouter.delete(
   '/imoveis/:id/exercicios/:ano',
+  exigir('patrimonio.imoveis', 'excluir'),
   asyncHandler(async (req, res) => {
     const imovel = await imovelOu404(req.params.id);
     const ano = lerAno(req.params.ano);
@@ -159,6 +166,7 @@ patrimonioRouter.delete(
 
 patrimonioRouter.get(
   '/indices',
+  exigir('patrimonio.indices', 'ver'),
   asyncHandler(async (_req, res) => {
     const indices = await db
       .selectFrom('indices_municipais')
@@ -192,6 +200,7 @@ async function calcular(usuario: SessionUser, exercicio: number, municipioChave?
 // Salvar um índice já calcula o município naquele ano e nos seguintes que tiverem índice.
 patrimonioRouter.put(
   '/indices',
+  exigir('patrimonio.indices', 'editar'),
   validateBody(indiceSchema),
   asyncHandler(async (req, res) => {
     const { municipio, exercicio, percentual } = req.body;
@@ -227,6 +236,7 @@ patrimonioRouter.put(
 
 patrimonioRouter.post(
   '/indices/calcular',
+  exigir('patrimonio.indices', 'editar'),
   validateBody(calcularSchema),
   asyncHandler(async (req, res) => {
     res.json(await calcular(req.user!, req.body.exercicio));
@@ -235,6 +245,7 @@ patrimonioRouter.post(
 
 patrimonioRouter.delete(
   '/indices/:id',
+  exigir('patrimonio.indices', 'excluir'),
   asyncHandler(async (req, res) => {
     const indice = UUID.test(req.params.id)
       ? await db
@@ -253,6 +264,7 @@ patrimonioRouter.delete(
 
 patrimonioRouter.get(
   '/contabilizacao',
+  exigir('patrimonio.contabilizacao', 'ver'),
   asyncHandler(async (req, res) => {
     const clienteId = String(req.query.cliente_id ?? '');
     if (!UUID.test(clienteId)) throw BadRequest('Selecione a empresa');

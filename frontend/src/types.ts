@@ -1,7 +1,47 @@
+import type { AcaoPermissao } from './lib/permissoes';
+
 export interface SessionUser {
   id: string;
   username: string;
   name: string;
+  is_admin: boolean;
+  /** Pares `modulo:acao` liberados. */
+  permissoes: string[];
+}
+
+// ------------------------------------------------------------- Administração
+export interface ModuloAdmin {
+  modulo: string;
+  grupo: string;
+  rotulo: string;
+  acoes: AcaoPermissao[];
+}
+
+export interface PermissaoModulo {
+  modulo: string;
+  ver: boolean;
+  editar: boolean;
+  excluir: boolean;
+}
+
+export interface UsuarioAdmin {
+  id: string;
+  username: string;
+  nome: string;
+  ativo: boolean;
+  is_admin: boolean;
+  version: number;
+  ultimo_acesso: string | null;
+  permissoes: PermissaoModulo[];
+}
+
+export interface AlteracaoAcesso {
+  id: string;
+  entidade_id: string;
+  entidade_label: string | null;
+  usuario_nome: string | null;
+  alteracoes: FieldChange[];
+  created_at: string;
 }
 
 export interface FieldChange {
@@ -40,26 +80,27 @@ export interface EventoProximo {
   meses: number;
 }
 
+/** Bloco `null` = o usuário não vê o módulo de onde ele sai. */
 export interface Dashboard {
   kpis: {
     clientes_total: number;
     clientes_ativos: number;
-    vencimentos_vencidos: number;
-    vencimentos_30: number;
-  };
-  vencimentos: Vencimento[];
+    vencimentos_vencidos: number | null;
+    vencimentos_30: number | null;
+  } | null;
+  vencimentos: Vencimento[] | null;
   composicao: {
     por_responsavel: { label: string; total: number }[];
     por_regime: { label: string; total: number }[];
     por_situacao: { label: string; total: number }[];
-  };
+  } | null;
   atividade: {
     ultimos_7: number;
     ultimos_30: number;
     recentes: Alteracao[];
-  };
-  incompletos: ClienteIncompleto[];
-  eventos: EventoProximo[];
+  } | null;
+  incompletos: ClienteIncompleto[] | null;
+  eventos: EventoProximo[] | null;
 }
 
 export type Entidade = 'cliente' | 'ocorrencia' | 'pendencia' | 'evento' | 'imovel' | 'indice';
@@ -74,7 +115,7 @@ export interface Alteracao {
   usuario_nome: string | null;
   alteracoes: FieldChange[];
   /** null = cadastro geral do cliente (vale para os dois setores). */
-  setor: 'pessoal' | 'contabil' | null;
+  setor: 'pessoal' | 'contabil' | 'patrimonio' | null;
   created_at: string;
 }
 

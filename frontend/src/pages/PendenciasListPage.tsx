@@ -22,7 +22,8 @@ import { alpha } from '@mui/material/styles';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { fetchPendenciaOpcoes, listClientes, listPendencias } from '../api/resources';
+import { fetchPendenciaOpcoes, listOpcoesCliente, listPendencias } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
 import { EmptyState, Mono, formatDate } from '../components/ui';
 import { rota, type Setor } from '../lib/setor';
 import { CampoData } from '../components/CampoData';
@@ -62,6 +63,7 @@ function trunc(v: string | null, max = 90): string {
 
 export function PendenciasListPage({ setor = 'pessoal' }: { setor?: Setor }) {
   const navigate = useNavigate();
+  const { pode } = useAuth();
   const [q, setQ] = useState('');
   const [clienteId, setClienteId] = useState('');
   const [situacao, setSituacao] = useState('');
@@ -70,7 +72,7 @@ export function PendenciasListPage({ setor = 'pessoal' }: { setor?: Setor }) {
   const [dataAte, setDataAte] = useState('');
 
   const { data: opcoes } = useQuery({ queryKey: ['pendencia-opcoes'], queryFn: fetchPendenciaOpcoes });
-  const { data: clientes } = useQuery({ queryKey: ['clientes', 'todos'], queryFn: () => listClientes({}) });
+  const { data: clientes } = useQuery({ queryKey: ['clientes', 'opcoes'], queryFn: listOpcoesCliente });
 
   const { data: pendencias, isFetching } = useQuery({
     queryKey: ['pendencias', setor, { q, clienteId, situacao, solucaoId, dataDe, dataAte }],
@@ -99,9 +101,11 @@ export function PendenciasListPage({ setor = 'pessoal' }: { setor?: Setor }) {
             {pendencias ? `${pendencias.length} pendência(s)` : 'Carregando...'}
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate(rota(setor, '/pendencias/nova'))}>
-          Nova pendência
-        </Button>
+        {pode(`${setor}.pendencias`, 'editar') && (
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate(rota(setor, '/pendencias/nova'))}>
+            Nova pendência
+          </Button>
+        )}
       </Stack>
 
       <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>

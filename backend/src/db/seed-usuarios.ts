@@ -3,7 +3,12 @@
  *
  * Não há tela de cadastro de usuários: quem entra no sistema é definido aqui e
  * aplicado com `npm run seed:usuarios`. O script é idempotente — rodar de novo
- * atualiza nome/e-mail/situação de quem já existe e cria só os que faltam.
+ * atualiza nome/e-mail de quem já existe e cria só os que faltam. A situação só
+ * muda quando `ativo` vem na lista.
+ *
+ * Usuário novo começa SEM ACESSO a nenhum módulo: um administrador libera em
+ * Administração > Usuários e permissões. O script inteiro roda em uma
+ * transação e é desfeito se for deixar o sistema sem administrador ativo.
  *
  * Fonte dos dados, na ordem em que são procurados:
  *   1. `--file caminho.json`
@@ -28,8 +33,9 @@ import { randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
-import { closeDb, db } from './index.js';
+import { closeDb } from './index.js';
 import { hashPassword } from '../modules/auth/usuarios.repository.js';
+import { contarAdmins, mudandoAdministradores } from '../modules/permissoes/permissoes.repository.js';
 
 const usuarioSchema = z.object({
   username: z
@@ -113,63 +119,67 @@ async function run() {
   const lista = carregarLista();
   const resetarSenhas = temFlag('--resetar-senhas');
   const senhasGeradas: Array<{ username: string; senha: string }> = [];
+  let criados = 0;
 
-  for (const entrada of lista) {
-    const existente = await db
-      .selectFrom('usuarios')
-      .select(['id', 'username'])
-      .where(({ eb, fn, val }) =>
-        eb(fn('lower', ['username']), '=', val(entrada.username.toLowerCase())),
-      )
-      .executeTakeFirst();
+  await mudandoAdministradores(async (trx) => {
+    for (const entrada of lista) {
+      const existente = await trx
+        .selectFrom('usuarios')
+        .select(['id', 'username'])
+        .where(({ eb, fn, val }) =>
+          eb(fn('lower', ['username']), '=', val(entrada.username.toLowerCase())),
+        )
+        .executeTakeFirst();
 
-    // Senha só é definida quando informada, quando o usuário é novo, ou com --resetar-senhas.
-    let senha = entrada.senha;
-    if (!senha && (!existente || resetarSenhas)) {
-      senha = gerarSenha();
-      senhasGeradas.push({ username: entrada.username, senha });
+      // Senha só é definida quando informada, quando o usuário é novo, ou com --resetar-senhas.
+      let senha = entrada.senha;
+      if (!senha && (!existente || resetarSenhas)) {
+        senha = gerarSenha();
+        senhasGeradas.push({ username: entrada.username, senha });
+      }
+
+      if (existente) {
+        await trx
+          .updateTable('usuarios')
+          .set({
+            nome: entrada.nome,
+            email: entrada.email ?? null,
+            ...(entrada.ativo === undefined ? {} : { ativo: entrada.ativo }),
+            ...(senha ? { senha_hash: hashPassword(senha) } : {}),
+          })
+          .where('id', '=', existente.id)
+          .execute();
+        console.log(`↻ atualizado: ${entrada.username}${senha ? ' (senha redefinida)' : ''}`);
+      } else {
+        await trx
+          .insertInto('usuarios')
+          .values({
+            username: entrada.username,
+            nome: entrada.nome,
+            email: entrada.email ?? null,
+            senha_hash: hashPassword(senha!),
+            ativo: entrada.ativo ?? true,
+          })
+          .execute();
+        criados++;
+        console.log(`+ criado: ${entrada.username}`);
+      }
     }
 
-    if (existente) {
-      await db
+    if (temFlag('--desativar-ausentes')) {
+      const naLista = lista.map((u) => u.username.toLowerCase());
+      const desativados = await trx
         .updateTable('usuarios')
-        .set({
-          nome: entrada.nome,
-          email: entrada.email ?? null,
-          ativo: entrada.ativo ?? true,
-          ...(senha ? { senha_hash: hashPassword(senha) } : {}),
-        })
-        .where('id', '=', existente.id)
+        .set({ ativo: false })
+        .where(({ eb, fn, val, not }) =>
+          not(eb(fn('lower', ['username']), 'in', naLista.map(val))),
+        )
+        .where('ativo', '=', true)
+        .returning('username')
         .execute();
-      console.log(`↻ atualizado: ${entrada.username}${senha ? ' (senha redefinida)' : ''}`);
-    } else {
-      await db
-        .insertInto('usuarios')
-        .values({
-          username: entrada.username,
-          nome: entrada.nome,
-          email: entrada.email ?? null,
-          senha_hash: hashPassword(senha!),
-          ativo: entrada.ativo ?? true,
-        })
-        .execute();
-      console.log(`+ criado: ${entrada.username}`);
+      for (const u of desativados) console.log(`- desativado: ${u.username}`);
     }
-  }
-
-  if (temFlag('--desativar-ausentes')) {
-    const naLista = lista.map((u) => u.username.toLowerCase());
-    const desativados = await db
-      .updateTable('usuarios')
-      .set({ ativo: false })
-      .where(({ eb, fn, val, not }) =>
-        not(eb(fn('lower', ['username']), 'in', naLista.map(val))),
-      )
-      .where('ativo', '=', true)
-      .returning('username')
-      .execute();
-    for (const u of desativados) console.log(`- desativado: ${u.username}`);
-  }
+  });
 
   if (senhasGeradas.length) {
     console.log('\n' + '='.repeat(58));
@@ -182,12 +192,18 @@ async function run() {
     console.log('Peça a cada pessoa que troque a senha no primeiro acesso.');
   }
 
+  if (criados) {
+    console.log(`\n${criados} usuário(s) novo(s) sem acesso: libere os módulos em Administração > Usuários e permissões.`);
+  }
+  if ((await contarAdmins()) === 0) {
+    console.log('\n⚠ Nenhum administrador ativo. Defina um: npm run admin:promover -- <usuario>');
+  }
   console.log('\nPronto.');
 }
 
 run()
   .catch((err) => {
-    console.error('\nFalha ao semear usuários:', err instanceof Error ? err.message : err);
+    console.error('\nFalha ao semear usuários (nada foi gravado):', err instanceof Error ? err.message : err);
     process.exitCode = 1;
   })
   .finally(() => closeDb());

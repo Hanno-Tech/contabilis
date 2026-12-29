@@ -22,8 +22,10 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listAlteracoes } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
 import { EmptyState, Mono } from '../components/ui';
 import { isoParaBr, mesIsoParaBr } from '../lib/datas';
+import type { Pode } from '../lib/permissoes';
 import { rota, type SetorApp } from '../lib/setor';
 import type { Alteracao, Entidade, FieldChange } from '../types';
 
@@ -88,7 +90,13 @@ const ENTIDADE_CONFIG = {
     label: 'cliente',
     artigo: 'o',
     icon: <GroupsIcon />,
-    destino: (id: string, setor: SetorApp) => rota(setor, `/clientes/${id}`),
+    // A ficha do cliente no setor; quem só vê o cadastro geral vai para ele.
+    destino: (id: string, setor: SetorApp, pode: Pode) =>
+      !pode(`${setor}.informacoes`, 'ver')
+        ? `/informacoes-gerais/${id}/editar`
+        : setor === 'patrimonio'
+          ? `/patrimonio/empresas/${id}`
+          : rota(setor, `/clientes/${id}`),
   },
   ocorrencia: {
     label: 'ocorrência',
@@ -130,6 +138,7 @@ const ACAO_CONFIG = {
 
 function AlteracaoCard({ item, setor }: { item: Alteracao; setor: SetorApp }) {
   const navigate = useNavigate();
+  const { pode } = useAuth();
   const entidade = ENTIDADE_CONFIG[item.entidade];
   const acao = ACAO_CONFIG[item.acao];
   const excluido = item.acao === 'excluiu'; // registro não existe mais — não navega
@@ -158,7 +167,7 @@ function AlteracaoCard({ item, setor }: { item: Alteracao; setor: SetorApp }) {
               icon={entidade.icon}
               label={item.entidade_label ?? '—'}
               variant="outlined"
-              onClick={excluido ? undefined : () => navigate(entidade.destino(item.entidade_id, item.setor ?? setor))}
+              onClick={excluido ? undefined : () => navigate(entidade.destino(item.entidade_id, item.setor ?? setor, pode))}
               sx={{ cursor: excluido ? 'default' : 'pointer', maxWidth: 320 }}
             />
             <Chip size="small" label={acao.chip} color={acao.color} variant="outlined" />

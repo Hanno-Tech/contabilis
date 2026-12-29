@@ -28,12 +28,16 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { deleteSenhaSetor, listSenhasSetor, revelarSenhaSetor } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
 import { apiErrorMessage } from '../api/client';
 import { EmptyState } from '../components/ui';
 import { rota, type Setor } from '../lib/setor';
 
 export function SenhasSetorListPage({ setor = 'pessoal' }: { setor?: Setor }) {
   const navigate = useNavigate();
+  const { pode } = useAuth();
+  const podeEditar = pode(`${setor}.senhas`, 'editar');
+  const podeExcluir = pode(`${setor}.senhas`, 'excluir');
   const queryClient = useQueryClient();
   const [q, setQ] = useState('');
   const [revelado, setRevelado] = useState<Record<string, string | null>>({});
@@ -82,9 +86,11 @@ export function SenhasSetorListPage({ setor = 'pessoal' }: { setor?: Setor }) {
             {senhas ? `${senhas.length} senha(s)` : 'Carregando...'}
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate(rota(setor, '/senhas-setor/nova'))}>
-          Nova senha
-        </Button>
+        {podeEditar && (
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate(rota(setor, '/senhas-setor/nova'))}>
+            Nova senha
+          </Button>
+        )}
       </Stack>
 
       {erro && (
@@ -175,16 +181,20 @@ export function SenhasSetorListPage({ setor = 'pessoal' }: { setor?: Setor }) {
                     </TableCell>
                     <TableCell sx={{ maxWidth: 260, whiteSpace: 'pre-wrap' }}>{s.observacoes ?? '—'}</TableCell>
                     <TableCell align="right">
-                      <Tooltip title="Editar">
-                        <IconButton size="small" onClick={() => navigate(rota(setor, `/senhas-setor/${s.id}/editar`))}>
-                          <EditIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Excluir">
-                        <IconButton size="small" color="error" onClick={() => excluir(s.id, s.nome)}>
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
+                      {podeEditar && (
+                        <Tooltip title="Editar">
+                          <IconButton size="small" onClick={() => navigate(rota(setor, `/senhas-setor/${s.id}/editar`))}>
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                      {podeExcluir && (
+                        <Tooltip title="Excluir">
+                          <IconButton size="small" color="error" onClick={() => excluir(s.id, s.nome)}>
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      )}
                     </TableCell>
                   </TableRow>
                 );

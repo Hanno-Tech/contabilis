@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { asyncHandler, BadRequest, Conflict, NotFound } from '../../lib/errors.js';
 import { requireAuth } from '../../middleware/auth.js';
+import { exigir } from '../../middleware/permissao.js';
 import { validateBody } from '../../middleware/validate.js';
 import {
   TIPOS_ENTIDADE,
@@ -14,13 +15,14 @@ export const entidadesRouter = Router();
 entidadesRouter.use(requireAuth);
 
 // Tipos disponíveis para os selects/filtros (antes de '/:id')
-entidadesRouter.get('/tipos', (_req, res) => {
+entidadesRouter.get('/tipos', exigir('pessoal.entidades', 'ver'), (_req, res) => {
   res.json({ tipos: [...TIPOS_ENTIDADE] });
 });
 
 // Listar com busca e filtro por tipo
 entidadesRouter.get(
   '/',
+  exigir('pessoal.entidades', 'ver'),
   asyncHandler(async (req, res) => {
     const { q, tipo } = req.query;
     res.json(
@@ -34,6 +36,7 @@ entidadesRouter.get(
 
 entidadesRouter.get(
   '/:id',
+  exigir('pessoal.entidades', 'ver'),
   asyncHandler(async (req, res) => {
     const entidade = await repo.getEntidade(req.params.id);
     if (!entidade) throw NotFound('Registro não encontrado');
@@ -44,6 +47,7 @@ entidadesRouter.get(
 // Cadastrar
 entidadesRouter.post(
   '/',
+  exigir('pessoal.entidades', 'editar'),
   validateBody(entidadeInputSchema),
   asyncHandler(async (req, res) => {
     const input = req.body as EntidadeUpdate;
@@ -58,6 +62,7 @@ entidadesRouter.post(
 // Editar (locking otimista)
 entidadesRouter.put(
   '/:id',
+  exigir('pessoal.entidades', 'editar'),
   validateBody(entidadeUpdateSchema),
   asyncHandler(async (req, res) => {
     const { version, ...input } = req.body as EntidadeUpdate;
@@ -77,6 +82,7 @@ entidadesRouter.put(
 // Excluir
 entidadesRouter.delete(
   '/:id',
+  exigir('pessoal.entidades', 'excluir'),
   asyncHandler(async (req, res) => {
     const before = await repo.getEntidade(req.params.id);
     if (!before) throw NotFound('Registro não encontrado');

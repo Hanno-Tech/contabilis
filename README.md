@@ -100,6 +100,7 @@ docker compose up -d
 npm run db:migrate            # cria as tabelas
 npm run seed                  # dados das planilhas de exemplo (opcional)
 npm run seed:usuarios         # cria os usuários — veja "Acesso e usuários"
+npm run admin:promover -- <usuario>   # define o primeiro administrador
 
 # 4. Aplicação (em dois terminais)
 npm run dev:api               # API em http://localhost:3333
@@ -132,7 +133,8 @@ O `usuarios.json` **não vai para o git**. Cada entrada aceita
 - sem `senha`, um usuário novo recebe uma senha forte aleatória, exibida **uma
   única vez** no terminal — repasse e peça a troca no primeiro acesso;
 - rodar de novo é seguro: atualiza quem já existe e cria só o que falta, sem
-  mexer nas senhas já definidas.
+  mexer nas senhas já definidas nem na situação, quando `ativo` é omitido;
+- usuário novo começa **sem acesso a nenhum módulo** — veja abaixo.
 
 Outras formas de informar a lista: `--file <caminho>` ou a variável de ambiente
 `USUARIOS_SEED` (JSON), usada no deploy. Flags: `--resetar-senhas` regera a senha
@@ -144,6 +146,42 @@ script de novo: o efeito é imediato, inclusive para sessões já abertas.
 Desativar preserva o histórico de quem cadastrou o quê — por isso não se apaga
 o registro. Cada pessoa troca a própria senha pelo ícone de cadeado no rodapé
 do menu lateral.
+
+### Permissões e administradores
+
+Em **Usuários e permissões** (no menu, só para administradores) define-se, por
+pessoa e por módulo, quem pode **ver**, **editar** (inclui criar e importar) e
+**excluir**. Administradores acessam tudo e são os únicos que mudam acessos.
+
+- O primeiro administrador é criado por comando:
+  `npm run admin:promover -- <usuario>`. Mantenha ao menos dois.
+- `npm run seed:permissoes` libera tudo para todos os usuários. Serve de ponto de
+  partida; depois de restringir alguém na tela, não rode de novo, porque ele
+  desfaz as restrições.
+- A mudança vale já na próxima ação da pessoa, sem precisar sair e entrar.
+- O último administrador ativo não pode ser rebaixado nem desativado, nem pelo
+  `seed:usuarios`.
+- Exportar para Excel faz parte de ver. Um relatório exige também ver o módulo
+  de onde saem os dados.
+- Toda mudança de acesso fica no histórico da pessoa, na mesma tela. Revelar uma
+  senha grava quem abriu e quando na tabela `acessos_senha` (nunca o valor).
+
+Para criar um módulo: acrescente-o em
+`backend/src/modules/permissoes/catalogo.ts` e em
+`frontend/src/lib/permissoes.ts`, declare a permissão em cada rota com os
+middlewares de `backend/src/middleware/permissao.ts` e proteja a tela em
+`App.tsx`. Os testes reprovam rota sem permissão e listas diferentes.
+
+## Testes
+
+Exigem um PostgreSQL **desta máquina**; cada arquivo cria e apaga o próprio
+banco, sem tocar no de desenvolvimento:
+
+```bash
+docker run -d --rm --name contabilis-teste --tmpfs /var/lib/postgresql/data \
+  -e POSTGRES_PASSWORD=teste -p 127.0.0.1:55432:5432 postgres:16-alpine
+TEST_DATABASE_URL=postgresql://postgres:teste@127.0.0.1:55432/postgres npm test
+```
 
 ## Carga da carteira de clientes
 
@@ -278,10 +316,11 @@ saiu da tela junto com o item 6 das observações do setor.
 | Método | Rota | Descrição |
 |---|---|---|
 | POST | `/api/auth/login` | Autentica e devolve um JWT (limitado a 10 tentativas / 15 min) |
-| GET | `/api/auth/me` | Usuário da sessão |
+| GET | `/api/auth/me` | Usuário da sessão e o que ele pode fazer |
 | POST | `/api/auth/trocar-senha` | Troca a própria senha (exige a senha atual) |
 | GET | `/api/dashboard` | Métricas da tela inicial (KPIs, vencimentos, composição, atividade) |
 | GET | `/api/clientes` | Lista com `?q=`, `?situacao=`, `?responsavel=`, `?regime=` |
+| GET | `/api/clientes/opcoes` | Só id, código e nome, para os seletores de cliente |
 | GET | `/api/clientes/estrutura-ficha` | Quadros, campos e regras de obrigatoriedade da ficha |
 | POST | `/api/clientes` | Cria cliente |
 | GET | `/api/clientes/:id` | Ficha completa |
@@ -296,10 +335,14 @@ saiu da tela junto com o item 6 das observações do setor.
 | GET | `/api/contabil/clientes` | Carteira com a ficha contábil (`?q=`, `?responsavel=`, `?prioridade=`, `?grupo=`, `?regime=`, `?situacao=`) |
 | GET/PUT | `/api/contabil/clientes/:id` | Ficha contábil do cliente (PUT exige `version`) |
 | GET/POST/PUT/DELETE | `/api/imoveis` | Controle de imóveis dos clientes |
+| GET | `/api/admin/usuarios` | Usuários e o acesso de cada um (só administradores, como tudo em `/api/admin`) |
+| PUT | `/api/admin/usuarios/:id/acesso` | Administrador + matriz de permissões (exige `version`) |
 
 Ocorrências, pendências, eventos futuros, senhas do setor, relatórios e
 alterações aceitam `?setor=pessoal|contabil` na listagem (sem o parâmetro, vale
 `pessoal`), e o POST recebe `setor` no corpo.
+
+Sem permissão a resposta é **403**; 401 significa sessão ausente ou expirada.
 
 ## Tela inicial (dashboard)
 
@@ -374,6 +417,7 @@ Toda criação e edição de **clientes**, **ocorrências**, **pendências** e
 `alteracoes`: quem fez, quando, e a lista campo-a-campo do que mudou (de → para).
 Senhas de portais nunca são gravadas em claro — registra-se apenas que as
 credenciais foram atualizadas. A aba **Alterações** no frontend exibe esse
-histórico com busca e filtro por tipo de registro.
+histórico com busca e filtro por tipo de registro, limitado aos módulos que a
+pessoa pode ver.
 
 Veja `backend/README.md` e `frontend/README.md` para detalhes de cada camada.

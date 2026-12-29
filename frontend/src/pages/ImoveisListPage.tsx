@@ -23,7 +23,8 @@ import { alpha } from '@mui/material/styles';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { listClientes, listImoveis } from '../api/resources';
+import { listOpcoesCliente, listImoveis } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
 import { ImportarImoveisDialog } from '../components/ImportarImoveisDialog';
 import { EmptyState, Mono } from '../components/ui';
 import {
@@ -71,6 +72,7 @@ function IntegralizacaoChip({ imovel }: { imovel: Imovel }) {
 
 export function ImoveisListPage() {
   const navigate = useNavigate();
+  const { pode } = useAuth();
   const [searchParams] = useSearchParams();
   const [q, setQ] = useState('');
   const [clienteId, setClienteId] = useState(searchParams.get('cliente') ?? '');
@@ -79,7 +81,7 @@ export function ImoveisListPage() {
   const [situacao, setSituacao] = useState('');
   const [importando, setImportando] = useState(false);
 
-  const { data: clientes } = useQuery({ queryKey: ['clientes', 'todos'], queryFn: () => listClientes({}) });
+  const { data: clientes } = useQuery({ queryKey: ['clientes', 'opcoes'], queryFn: listOpcoesCliente });
   const { data: imoveis, isFetching } = useQuery({
     queryKey: ['imoveis', { q, clienteId, tipo, forma, situacao }],
     queryFn: () =>
@@ -116,18 +118,20 @@ export function ImoveisListPage() {
             {imoveis ? `${imoveis.length} imóvel(is)` : 'Carregando...'}
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1}>
-          <Button variant="outlined" startIcon={<UploadFileIcon />} onClick={() => setImportando(true)}>
-            Importar planilha
-          </Button>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => navigate(`/patrimonio/imoveis/novo${clienteId ? `?cliente=${clienteId}` : ''}`)}
-          >
-            Novo imóvel
-          </Button>
-        </Stack>
+        {pode('patrimonio.imoveis', 'editar') && (
+          <Stack direction="row" spacing={1}>
+            <Button variant="outlined" startIcon={<UploadFileIcon />} onClick={() => setImportando(true)}>
+              Importar planilha
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => navigate(`/patrimonio/imoveis/novo${clienteId ? `?cliente=${clienteId}` : ''}`)}
+            >
+              Novo imóvel
+            </Button>
+          </Stack>
+        )}
       </Stack>
 
       <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>

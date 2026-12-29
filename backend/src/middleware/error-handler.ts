@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../lib/errors.js';
+import { logErro } from '../lib/log.js';
 
 export function notFoundHandler(_req: Request, res: Response): void {
   res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Rota não encontrada' } });
@@ -7,7 +8,7 @@ export function notFoundHandler(_req: Request, res: Response): void {
 
 export function errorHandler(
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _next: NextFunction,
@@ -35,6 +36,23 @@ export function errorHandler(
     });
     return;
   }
-  console.error('[erro não tratado]', err);
+
+  // Chave estrangeira: o registro apontado não existe, ou o excluído está em uso.
+  if (pgErr?.code === '23503') {
+    res.status(409).json({
+      error: { code: 'FK_VIOLATION', message: 'Um registro vinculado não existe ou ainda está em uso.' },
+    });
+    return;
+  }
+
+  // Corpo que o express.json recusou: JSON malformado ou grande demais.
+  const status = (err as { status?: number; type?: string }).status;
+  if (status && status >= 400 && status < 500 && (err as { type?: string }).type) {
+    res.status(status).json({
+      error: { code: 'INVALID_BODY', message: status === 413 ? 'Envio grande demais.' : 'Requisição inválida.' },
+    });
+    return;
+  }
+  logErro(`[erro não tratado] ${req.method} ${req.baseUrl}${req.route?.path ?? ''}`, err);
   res.status(500).json({ error: { code: 'INTERNAL', message: 'Erro interno do servidor' } });
 }

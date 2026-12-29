@@ -18,6 +18,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { fetchFichaContabil, listImoveis } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
 import { ReadField, SectionCard, SituacaoChip, formatDate } from '../components/ui';
 import { QUADROS_CONTABIL } from '../lib/contabil-campos';
 import { ImovelSituacaoChip } from './ImoveisListPage';
@@ -26,6 +27,8 @@ import { ImovelSituacaoChip } from './ImoveisListPage';
 export function ContabilClienteDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
+  const { pode } = useAuth();
+  const verImoveis = pode('patrimonio.imoveis', 'ver');
 
   const { data: ficha, isLoading, error } = useQuery({
     queryKey: ['ficha-contabil', id],
@@ -34,6 +37,7 @@ export function ContabilClienteDetailPage() {
   const { data: imoveis } = useQuery({
     queryKey: ['imoveis', { cliente_id: id }],
     queryFn: () => listImoveis({ cliente_id: id }),
+    enabled: verImoveis,
   });
 
   if (isLoading) {
@@ -66,17 +70,21 @@ export function ContabilClienteDetailPage() {
             Código {ficha.codigo} · {ficha.cnpj ?? 'sem CNPJ'}
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<EditIcon />} onClick={() => navigate(`/contabil/clientes/${id}/editar`)}>
-          Editar
-        </Button>
+        {pode('contabil.informacoes', 'editar') && (
+          <Button variant="contained" startIcon={<EditIcon />} onClick={() => navigate(`/contabil/clientes/${id}/editar`)}>
+            Editar
+          </Button>
+        )}
       </Stack>
 
       <SectionCard
         title="Cadastro geral"
         action={
-          <Button size="small" component={RouterLink} to={`/informacoes-gerais/${id}/editar`} startIcon={<EditIcon fontSize="small" />}>
-            Editar dados gerais
-          </Button>
+          pode('clientes', 'editar') && (
+            <Button size="small" component={RouterLink} to={`/informacoes-gerais/${id}/editar`} startIcon={<EditIcon fontSize="small" />}>
+              Editar dados gerais
+            </Button>
+          )
         }
       >
         <Grid container spacing={2}>
@@ -102,47 +110,51 @@ export function ContabilClienteDetailPage() {
         </SectionCard>
       ))}
 
-      <SectionCard
-        title="Imóveis"
-        action={
-          <Button size="small" startIcon={<AddIcon />} onClick={() => navigate(`/patrimonio/imoveis/novo?cliente=${id}`)}>
-            Novo imóvel
-          </Button>
-        }
-      >
-        {imoveis && imoveis.length > 0 ? (
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Nº</TableCell>
-                <TableCell>Tipo</TableCell>
-                <TableCell>Município</TableCell>
-                <TableCell>Matrícula</TableCell>
-                <TableCell>Utilização</TableCell>
-                <TableCell>Situação</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {imoveis.map((i) => (
-                <TableRow key={i.id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/patrimonio/imoveis/${i.id}/editar`)}>
-                  <TableCell>{i.numero_ordem}</TableCell>
-                  <TableCell>{i.tipo ?? '—'}</TableCell>
-                  <TableCell>{i.municipio ?? '—'}</TableCell>
-                  <TableCell>{i.matricula ?? '—'}</TableCell>
-                  <TableCell>{i.utilizacao ?? '—'}</TableCell>
-                  <TableCell>
-                    <ImovelSituacaoChip situacao={i.situacao} />
-                  </TableCell>
+      {verImoveis && (
+        <SectionCard
+          title="Imóveis"
+          action={
+            pode('patrimonio.imoveis', 'editar') && (
+              <Button size="small" startIcon={<AddIcon />} onClick={() => navigate(`/patrimonio/imoveis/novo?cliente=${id}`)}>
+                Novo imóvel
+              </Button>
+            )
+          }
+        >
+          {imoveis && imoveis.length > 0 ? (
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Nº</TableCell>
+                  <TableCell>Tipo</TableCell>
+                  <TableCell>Município</TableCell>
+                  <TableCell>Matrícula</TableCell>
+                  <TableCell>Utilização</TableCell>
+                  <TableCell>Situação</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        ) : (
-          <Typography variant="body2" color="text.disabled">
-            Nenhum imóvel cadastrado.
-          </Typography>
-        )}
-      </SectionCard>
+              </TableHead>
+              <TableBody>
+                {imoveis.map((i) => (
+                  <TableRow key={i.id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/patrimonio/imoveis/${i.id}/editar`)}>
+                    <TableCell>{i.numero_ordem}</TableCell>
+                    <TableCell>{i.tipo ?? '—'}</TableCell>
+                    <TableCell>{i.municipio ?? '—'}</TableCell>
+                    <TableCell>{i.matricula ?? '—'}</TableCell>
+                    <TableCell>{i.utilizacao ?? '—'}</TableCell>
+                    <TableCell>
+                      <ImovelSituacaoChip situacao={i.situacao} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <Typography variant="body2" color="text.disabled">
+              Nenhum imóvel cadastrado.
+            </Typography>
+          )}
+        </SectionCard>
+      )}
     </Box>
   );
 }

@@ -17,6 +17,7 @@ import PercentIcon from '@mui/icons-material/Percent';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
 import LockResetIcon from '@mui/icons-material/LockReset';
+import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import {
   AppBar,
@@ -36,12 +37,14 @@ import { alpha } from '@mui/material/styles';
 import { useState, type ReactNode } from 'react';
 import { Link as RouterLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import type { Modulo, Pode } from '../lib/permissoes';
 import { brandGradient } from '../theme';
 import { TrocarSenhaDialog } from './TrocarSenhaDialog';
 
 const SIDEBAR_WIDTH = 256;
 
-type NavItem = { to: string; label: string; icon: ReactNode };
+/** `modulo` é o que é preciso ver para o item aparecer; `admin` = só administradores. */
+type NavItem = { to: string; label: string; icon: ReactNode; modulo: Modulo | 'admin' };
 type NavGroup = { label: string; icon: ReactNode; children: NavItem[] };
 type NavEntry = ({ kind: 'item' } & NavItem) | ({ kind: 'group' } & NavGroup);
 
@@ -50,6 +53,7 @@ const navEntries: NavEntry[] = [
   {
     kind: 'item',
     to: '/informacoes-gerais',
+    modulo: 'clientes',
     label: 'Clientes',
     icon: <BadgeIcon fontSize="small" />,
   },
@@ -58,15 +62,15 @@ const navEntries: NavEntry[] = [
     label: 'Setor pessoal',
     icon: <WorkOutlineIcon fontSize="small" />,
     children: [
-      { to: '/', label: 'Dashboards', icon: <DashboardIcon fontSize="small" /> },
-      { to: '/clientes', label: 'Informações Gerais', icon: <GroupsIcon fontSize="small" /> },
-      { to: '/ocorrencias', label: 'Ocorrências', icon: <ReportProblemOutlinedIcon fontSize="small" /> },
-      { to: '/pendencias', label: 'Pendências', icon: <PlaylistAddCheckIcon fontSize="small" /> },
-      { to: '/eventos-futuros', label: 'Eventos futuros', icon: <EventNoteIcon fontSize="small" /> },
-      { to: '/senhas-setor', label: 'Senhas do setor', icon: <VpnKeyOutlinedIcon fontSize="small" /> },
-      { to: '/entidades', label: 'Sindicatos e SST', icon: <ApartmentIcon fontSize="small" /> },
-      { to: '/relatorios', label: 'Relatórios', icon: <AssessmentOutlinedIcon fontSize="small" /> },
-      { to: '/alteracoes', label: 'Alterações', icon: <HistoryIcon fontSize="small" /> },
+      { to: '/', modulo: 'pessoal.dashboard', label: 'Dashboards', icon: <DashboardIcon fontSize="small" /> },
+      { to: '/clientes', modulo: 'pessoal.informacoes', label: 'Informações Gerais', icon: <GroupsIcon fontSize="small" /> },
+      { to: '/ocorrencias', modulo: 'pessoal.ocorrencias', label: 'Ocorrências', icon: <ReportProblemOutlinedIcon fontSize="small" /> },
+      { to: '/pendencias', modulo: 'pessoal.pendencias', label: 'Pendências', icon: <PlaylistAddCheckIcon fontSize="small" /> },
+      { to: '/eventos-futuros', modulo: 'pessoal.eventos', label: 'Eventos futuros', icon: <EventNoteIcon fontSize="small" /> },
+      { to: '/senhas-setor', modulo: 'pessoal.senhas', label: 'Senhas do setor', icon: <VpnKeyOutlinedIcon fontSize="small" /> },
+      { to: '/entidades', modulo: 'pessoal.entidades', label: 'Sindicatos e SST', icon: <ApartmentIcon fontSize="small" /> },
+      { to: '/relatorios', modulo: 'pessoal.relatorios', label: 'Relatórios', icon: <AssessmentOutlinedIcon fontSize="small" /> },
+      { to: '/alteracoes', modulo: 'pessoal.alteracoes', label: 'Alterações', icon: <HistoryIcon fontSize="small" /> },
     ],
   },
   {
@@ -74,13 +78,13 @@ const navEntries: NavEntry[] = [
     label: 'Setor contábil',
     icon: <CalculateOutlinedIcon fontSize="small" />,
     children: [
-      { to: '/contabil/clientes', label: 'Informações Gerais', icon: <GroupsIcon fontSize="small" /> },
-      { to: '/contabil/ocorrencias', label: 'Ocorrências', icon: <ReportProblemOutlinedIcon fontSize="small" /> },
-      { to: '/contabil/pendencias', label: 'Pendências', icon: <PlaylistAddCheckIcon fontSize="small" /> },
-      { to: '/contabil/eventos-futuros', label: 'Eventos futuros', icon: <EventNoteIcon fontSize="small" /> },
-      { to: '/contabil/senhas-setor', label: 'Senhas do setor', icon: <VpnKeyOutlinedIcon fontSize="small" /> },
-      { to: '/contabil/relatorios', label: 'Relatórios', icon: <AssessmentOutlinedIcon fontSize="small" /> },
-      { to: '/contabil/alteracoes', label: 'Alterações', icon: <HistoryIcon fontSize="small" /> },
+      { to: '/contabil/clientes', modulo: 'contabil.informacoes', label: 'Informações Gerais', icon: <GroupsIcon fontSize="small" /> },
+      { to: '/contabil/ocorrencias', modulo: 'contabil.ocorrencias', label: 'Ocorrências', icon: <ReportProblemOutlinedIcon fontSize="small" /> },
+      { to: '/contabil/pendencias', modulo: 'contabil.pendencias', label: 'Pendências', icon: <PlaylistAddCheckIcon fontSize="small" /> },
+      { to: '/contabil/eventos-futuros', modulo: 'contabil.eventos', label: 'Eventos futuros', icon: <EventNoteIcon fontSize="small" /> },
+      { to: '/contabil/senhas-setor', modulo: 'contabil.senhas', label: 'Senhas do setor', icon: <VpnKeyOutlinedIcon fontSize="small" /> },
+      { to: '/contabil/relatorios', modulo: 'contabil.relatorios', label: 'Relatórios', icon: <AssessmentOutlinedIcon fontSize="small" /> },
+      { to: '/contabil/alteracoes', modulo: 'contabil.alteracoes', label: 'Alterações', icon: <HistoryIcon fontSize="small" /> },
     ],
   },
   {
@@ -88,15 +92,38 @@ const navEntries: NavEntry[] = [
     label: 'Setor de imóveis',
     icon: <HomeWorkOutlinedIcon fontSize="small" />,
     children: [
-      { to: '/patrimonio/empresas', label: 'Informações Gerais', icon: <GroupsIcon fontSize="small" /> },
-      { to: '/patrimonio/imoveis', label: 'Imóveis', icon: <HomeWorkOutlinedIcon fontSize="small" /> },
-      { to: '/patrimonio/indices', label: 'Índices do valor venal', icon: <PercentIcon fontSize="small" /> },
-      { to: '/patrimonio/contabilizacao', label: 'Contabilização', icon: <ReceiptLongOutlinedIcon fontSize="small" /> },
-      { to: '/patrimonio/relatorios', label: 'Relatórios', icon: <AssessmentOutlinedIcon fontSize="small" /> },
-      { to: '/patrimonio/alteracoes', label: 'Alterações', icon: <HistoryIcon fontSize="small" /> },
+      { to: '/patrimonio/empresas', modulo: 'patrimonio.informacoes', label: 'Informações Gerais', icon: <GroupsIcon fontSize="small" /> },
+      { to: '/patrimonio/imoveis', modulo: 'patrimonio.imoveis', label: 'Imóveis', icon: <HomeWorkOutlinedIcon fontSize="small" /> },
+      { to: '/patrimonio/indices', modulo: 'patrimonio.indices', label: 'Índices do valor venal', icon: <PercentIcon fontSize="small" /> },
+      { to: '/patrimonio/contabilizacao', modulo: 'patrimonio.contabilizacao', label: 'Contabilização', icon: <ReceiptLongOutlinedIcon fontSize="small" /> },
+      { to: '/patrimonio/relatorios', modulo: 'patrimonio.relatorios', label: 'Relatórios', icon: <AssessmentOutlinedIcon fontSize="small" /> },
+      { to: '/patrimonio/alteracoes', modulo: 'patrimonio.alteracoes', label: 'Alterações', icon: <HistoryIcon fontSize="small" /> },
     ],
   },
+  {
+    kind: 'item',
+    to: '/admin/usuarios',
+    modulo: 'admin',
+    label: 'Usuários e permissões',
+    icon: <ManageAccountsOutlinedIcon fontSize="small" />,
+  },
 ];
+
+/** Entradas do menu que o usuário pode abrir. Grupo sem nenhum item some. */
+function menuPermitido(pode: Pode, isAdmin: boolean): NavEntry[] {
+  const libera = (i: NavItem) => (i.modulo === 'admin' ? isAdmin : pode(i.modulo, 'ver'));
+  return navEntries.flatMap((e): NavEntry[] => {
+    if (e.kind === 'item') return libera(e) ? [e] : [];
+    const children = e.children.filter(libera);
+    return children.length ? [{ ...e, children }] : [];
+  });
+}
+
+/** Primeira tela que o usuário pode abrir, na ordem do menu. */
+export function primeiraTela(pode: Pode, isAdmin: boolean): string | undefined {
+  const [primeira] = menuPermitido(pode, isAdmin);
+  return primeira?.kind === 'group' ? primeira.children[0].to : primeira?.to;
+}
 
 /** Marca em gradiente — assinatura da identidade. */
 function Brand() {
@@ -229,7 +256,7 @@ function NavGroupItem({ group, onNavigate }: { group: NavGroup; onNavigate?: () 
       </Box>
       <Collapse in={open} timeout="auto" unmountOnExit>
         {group.children.map((item) => (
-          <NavLink key={item.to} {...item} onNavigate={onNavigate} nested />
+          <NavLink key={item.to} to={item.to} label={item.label} icon={item.icon} onNavigate={onNavigate} nested />
         ))}
       </Collapse>
     </>
@@ -237,7 +264,7 @@ function NavGroupItem({ group, onNavigate }: { group: NavGroup; onNavigate?: () 
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
-  const { user, logout } = useAuth();
+  const { user, logout, pode, isAdmin } = useAuth();
   const [trocarSenhaAberto, setTrocarSenhaAberto] = useState(false);
   return (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', bgcolor: '#fff' }}>
@@ -250,7 +277,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         Navegação
       </Typography>
       <Box sx={{ flexGrow: 1 }}>
-        {navEntries.map((entry) =>
+        {menuPermitido(pode, isAdmin).map((entry) =>
           entry.kind === 'group' ? (
             <NavGroupItem key={entry.label} group={entry} onNavigate={onNavigate} />
           ) : (

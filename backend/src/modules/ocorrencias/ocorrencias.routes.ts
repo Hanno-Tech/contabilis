@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { asyncHandler, Conflict, NotFound } from '../../lib/errors.js';
 import { requireAuth } from '../../middleware/auth.js';
+import { exigirAlgumSetor, exigirSetorBody, exigirSetorDoRegistro, exigirSetorQuery } from '../../middleware/permissao.js';
 import { validateBody } from '../../middleware/validate.js';
 import { setorDaQuery } from '../../lib/setor.js';
 import { listSelectableUsers } from '../auth/usuarios.repository.js';
@@ -19,6 +20,7 @@ ocorrenciasRouter.use(requireAuth);
 // Opções para os selects do formulário/filtros (precisa vir antes de '/:id')
 ocorrenciasRouter.get(
   '/opcoes',
+  exigirAlgumSetor('ocorrencias'),
   asyncHandler(async (_req, res) => {
     res.json({ usuarios: await listSelectableUsers(), situacoes: [...SITUACOES_OCORRENCIA] });
   }),
@@ -27,6 +29,7 @@ ocorrenciasRouter.get(
 // Listar com busca e filtros
 ocorrenciasRouter.get(
   '/',
+  exigirSetorQuery('ocorrencias', 'ver'),
   asyncHandler(async (req, res) => {
     const { setor, q, cliente_id, situacao, responsavel_id, data_de, data_ate } = req.query;
     res.json(
@@ -45,6 +48,7 @@ ocorrenciasRouter.get(
 
 ocorrenciasRouter.get(
   '/:id',
+  exigirSetorDoRegistro('ocorrencias', 'ver', 'Ocorrência não encontrada'),
   asyncHandler(async (req, res) => {
     const ocorrencia = await repo.getOcorrencia(req.params.id);
     if (!ocorrencia) throw NotFound('Ocorrência não encontrada');
@@ -56,6 +60,7 @@ ocorrenciasRouter.get(
 ocorrenciasRouter.post(
   '/',
   validateBody(ocorrenciaInputSchema),
+  exigirSetorBody('ocorrencias', 'editar'),
   asyncHandler(async (req, res) => {
     const id = await repo.createOcorrencia(req.body);
     const ocorrencia = await repo.getOcorrencia(id);
@@ -67,6 +72,7 @@ ocorrenciasRouter.post(
 // Editar / alterar status (locking otimista)
 ocorrenciasRouter.put(
   '/:id',
+  exigirSetorDoRegistro('ocorrencias', 'editar', 'Ocorrência não encontrada'),
   validateBody(ocorrenciaUpdateSchema),
   asyncHandler(async (req, res) => {
     const { version, ...input } = req.body as OcorrenciaUpdate;
@@ -85,6 +91,7 @@ ocorrenciasRouter.put(
 // Excluir
 ocorrenciasRouter.delete(
   '/:id',
+  exigirSetorDoRegistro('ocorrencias', 'excluir', 'Ocorrência não encontrada'),
   asyncHandler(async (req, res) => {
     const before = await repo.getOcorrencia(req.params.id);
     if (!before) throw NotFound('Ocorrência não encontrada');

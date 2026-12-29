@@ -127,10 +127,11 @@ export function ReadField({
 export function SituacaoChip({ situacao }: { situacao: string }) {
   const lower = situacao.toLowerCase();
   const tone: 'success' | 'neutral' | 'error' =
-    lower.includes('ativ') || lower.includes('vigente')
-      ? 'success'
-      : lower.includes('expir') || lower.includes('inativ') || lower.includes('baix')
-        ? 'error'
+    // "Inativa" contém "ativ": o teste do vermelho vem primeiro.
+    lower.includes('expir') || lower.includes('inativ') || lower.includes('baix')
+      ? 'error'
+      : lower.includes('ativ') || lower.includes('vigente')
+        ? 'success'
         : 'neutral';
   const palette = {
     success: { fg: '#0B7F58', bg: '#0E9F6E' },

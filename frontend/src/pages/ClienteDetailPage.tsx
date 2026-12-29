@@ -21,6 +21,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { fetchEstruturaFicha, fetchFicha, revelarCredenciais } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
 import { ReadField, SectionCard, SituacaoChip, formatDate, formatMoney } from '../components/ui';
 import { SCALAR_CARDS } from '../lib/ficha-campos';
 import { quadroVisivel } from '../lib/listas';
@@ -36,6 +37,8 @@ const EMPTY_FOLHA = {} as Partial<ClienteFolha>;
 export function ClienteDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
+  const { pode } = useAuth();
+  const podeSenhas = pode('pessoal.credenciais', 'ver');
 
   const { data: cliente, isLoading, error } = useQuery({
     queryKey: ['ficha', id],
@@ -141,23 +144,27 @@ export function ClienteDetailPage() {
             Código {cliente.codigo} · {cliente.cnpj ?? 'sem CNPJ'}
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<EditIcon />} onClick={() => navigate(`/clientes/${id}/editar`)}>
-          Editar
-        </Button>
+        {pode('pessoal.informacoes', 'editar') && (
+          <Button variant="contained" startIcon={<EditIcon />} onClick={() => navigate(`/clientes/${id}/editar`)}>
+            Editar
+          </Button>
+        )}
       </Stack>
 
       {/* 1. Dados da empresa (geral — editado em Informações gerais) */}
       <SectionCard
         title="Dados da empresa"
         action={
-          <Button
-            size="small"
-            component={RouterLink}
-            to={`/informacoes-gerais/${id}/editar`}
-            startIcon={<EditIcon fontSize="small" />}
-          >
-            Editar dados gerais
-          </Button>
+          pode('clientes', 'editar') && (
+            <Button
+              size="small"
+              component={RouterLink}
+              to={`/informacoes-gerais/${id}/editar`}
+              startIcon={<EditIcon fontSize="small" />}
+            >
+              Editar dados gerais
+            </Button>
+          )
         }
       >
         <Grid container spacing={2}>
@@ -205,7 +212,7 @@ export function ClienteDetailPage() {
       {quadroEscalar('Dados de contribuintes individuais')}
 
       {/* Empregador doméstico (credenciais) */}
-      {visivel('Dados do empregador doméstico') && (
+      {podeSenhas && visivel('Dados do empregador doméstico') && (
         <SectionCard
           title="Dados do empregador doméstico"
           icon={<LockIcon fontSize="small" color="warning" />}
@@ -228,37 +235,39 @@ export function ClienteDetailPage() {
       {quadroEscalar('Procurações')}
 
       {/* 12. Senhas (por órgão) */}
-      <SectionCard
-        title="Senhas"
-        icon={<LockIcon fontSize="small" color="warning" />}
-        action={<RevelarButton revelado={!!revelado} revelando={revelando} onRevelar={revelar} disabled={orgaos.length === 0} />}
-      >
-        {orgaos.length === 0 ? (
-          <Typography variant="body2" color="text.disabled">
-            Nenhum órgão cadastrado.
-          </Typography>
-        ) : (
-          orgaos.map((cred, i) => (
-            <Box key={cred.id}>
-              {i > 0 && <Divider sx={{ my: 2 }} />}
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                {TIPO_LABEL[cred.tipo] ?? cred.tipo}
-              </Typography>
-              <Grid container spacing={2}>
-                <LinkField label="Link de acesso" value={cred.link} />
-                <ReadField label="Usuário" value={cred.usuario} />
-                <SecretField label="Senha" value={revMap.get(cred.id)?.senha ?? null} masked={!revelado && cred.tem_senha} />
-                {(cred.email || cred.tem_email_senha) && (
-                  <>
-                    <ReadField label="E-mail" value={cred.email} />
-                    <SecretField label="Senha do e-mail" value={revMap.get(cred.id)?.email_senha ?? null} masked={!revelado && cred.tem_email_senha} />
-                  </>
-                )}
-              </Grid>
-            </Box>
-          ))
-        )}
-      </SectionCard>
+      {podeSenhas && (
+        <SectionCard
+          title="Senhas"
+          icon={<LockIcon fontSize="small" color="warning" />}
+          action={<RevelarButton revelado={!!revelado} revelando={revelando} onRevelar={revelar} disabled={orgaos.length === 0} />}
+        >
+          {orgaos.length === 0 ? (
+            <Typography variant="body2" color="text.disabled">
+              Nenhum órgão cadastrado.
+            </Typography>
+          ) : (
+            orgaos.map((cred, i) => (
+              <Box key={cred.id}>
+                {i > 0 && <Divider sx={{ my: 2 }} />}
+                <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                  {TIPO_LABEL[cred.tipo] ?? cred.tipo}
+                </Typography>
+                <Grid container spacing={2}>
+                  <LinkField label="Link de acesso" value={cred.link} />
+                  <ReadField label="Usuário" value={cred.usuario} />
+                  <SecretField label="Senha" value={revMap.get(cred.id)?.senha ?? null} masked={!revelado && cred.tem_senha} />
+                  {(cred.email || cred.tem_email_senha) && (
+                    <>
+                      <ReadField label="E-mail" value={cred.email} />
+                      <SecretField label="Senha do e-mail" value={revMap.get(cred.id)?.email_senha ?? null} masked={!revelado && cred.tem_email_senha} />
+                    </>
+                  )}
+                </Grid>
+              </Box>
+            ))
+          )}
+        </SectionCard>
+      )}
     </Box>
   );
 }

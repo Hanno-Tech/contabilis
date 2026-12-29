@@ -22,6 +22,7 @@ import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { apiErrorMessage } from '../api/client';
 import { calcularValoresVenais, excluirIndice, listIndices, salvarIndice } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
 import { EmptyState, SectionCard } from '../components/ui';
 import { lerDecimal, percentual } from '../lib/formatos';
 import type { ResultadoCalculo } from '../types';
@@ -48,6 +49,8 @@ function Resultado({ r }: { r: ResultadoCalculo }) {
 /** Índices de atualização do valor venal, por município e ano. */
 export function IndicesPage() {
   const queryClient = useQueryClient();
+  const { pode } = useAuth();
+  const podeEditar = pode('patrimonio.indices', 'editar');
   const { data } = useQuery({ queryKey: ['indices'], queryFn: listIndices });
   const [municipio, setMunicipio] = useState('');
   const [ano, setAno] = useState(String(new Date().getFullYear() + 1));
@@ -103,37 +106,41 @@ export function IndicesPage() {
         <Resultado key={r.exercicio} r={r} />
       ))}
 
-      <SectionCard title="Inserir ou corrigir índice">
-        <Stack component="form" onSubmit={adicionar} direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems="flex-start">
-          <Autocomplete
-            freeSolo
-            options={data?.municipios ?? []}
-            inputValue={municipio}
-            onInputChange={(_, v) => setMunicipio(v)}
-            sx={{ flex: 1, width: '100%' }}
-            renderInput={(params) => <TextField {...params} label="Município" size="small" />}
-          />
-          <TextField label="Ano" type="number" size="small" value={ano} onChange={(e) => setAno(e.target.value)} sx={{ width: 110 }} />
-          <TextField label="Índice (%)" size="small" value={indice} onChange={(e) => setIndice(e.target.value)} sx={{ width: 140 }} helperText="Ex.: 4,62" />
-          <Button type="submit" variant="contained" disabled={ocupado}>
-            Salvar e calcular
-          </Button>
-        </Stack>
-      </SectionCard>
+      {podeEditar && (
+        <SectionCard title="Inserir ou corrigir índice">
+          <Stack component="form" onSubmit={adicionar} direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems="flex-start">
+            <Autocomplete
+              freeSolo
+              options={data?.municipios ?? []}
+              inputValue={municipio}
+              onInputChange={(_, v) => setMunicipio(v)}
+              sx={{ flex: 1, width: '100%' }}
+              renderInput={(params) => <TextField {...params} label="Município" size="small" />}
+            />
+            <TextField label="Ano" type="number" size="small" value={ano} onChange={(e) => setAno(e.target.value)} sx={{ width: 110 }} />
+            <TextField label="Índice (%)" size="small" value={indice} onChange={(e) => setIndice(e.target.value)} sx={{ width: 140 }} helperText="Ex.: 4,62" />
+            <Button type="submit" variant="contained" disabled={ocupado}>
+              Salvar e calcular
+            </Button>
+          </Stack>
+        </SectionCard>
+      )}
 
-      <SectionCard title="Calcular todos os clientes">
-        <Stack direction="row" spacing={2} alignItems="center">
-          <TextField label="Ano" type="number" size="small" value={anoCalculo} onChange={(e) => setAnoCalculo(e.target.value)} sx={{ width: 110 }} />
-          <Button
-            variant="outlined"
-            startIcon={<CalculateOutlinedIcon />}
-            disabled={ocupado}
-            onClick={() => executar(async () => [await calcularValoresVenais(Number(anoCalculo))])}
-          >
-            {ocupado ? 'Calculando...' : 'Calcular valor venal'}
-          </Button>
-        </Stack>
-      </SectionCard>
+      {podeEditar && (
+        <SectionCard title="Calcular todos os clientes">
+          <Stack direction="row" spacing={2} alignItems="center">
+            <TextField label="Ano" type="number" size="small" value={anoCalculo} onChange={(e) => setAnoCalculo(e.target.value)} sx={{ width: 110 }} />
+            <Button
+              variant="outlined"
+              startIcon={<CalculateOutlinedIcon />}
+              disabled={ocupado}
+              onClick={() => executar(async () => [await calcularValoresVenais(Number(anoCalculo))])}
+            >
+              {ocupado ? 'Calculando...' : 'Calcular valor venal'}
+            </Button>
+          </Stack>
+        </SectionCard>
+      )}
 
       <Paper variant="outlined">
         {data && data.indices.length > 0 ? (
@@ -153,17 +160,19 @@ export function IndicesPage() {
                   <TableCell>{i.municipio}</TableCell>
                   <TableCell align="right">{percentual(i.percentual)}</TableCell>
                   <TableCell align="right">
-                    <IconButton
-                      size="small"
-                      aria-label={`Excluir índice de ${i.municipio} ${i.exercicio}`}
-                      onClick={async () => {
-                        if (!window.confirm('Excluir este índice? Os valores já calculados são mantidos.')) return;
-                        await excluirIndice(i.id);
-                        queryClient.invalidateQueries({ queryKey: ['indices'] });
-                      }}
-                    >
-                      <DeleteOutlineIcon fontSize="small" />
-                    </IconButton>
+                    {pode('patrimonio.indices', 'excluir') && (
+                      <IconButton
+                        size="small"
+                        aria-label={`Excluir índice de ${i.municipio} ${i.exercicio}`}
+                        onClick={async () => {
+                          if (!window.confirm('Excluir este índice? Os valores já calculados são mantidos.')) return;
+                          await excluirIndice(i.id);
+                          queryClient.invalidateQueries({ queryKey: ['indices'] });
+                        }}
+                      >
+                        <DeleteOutlineIcon fontSize="small" />
+                      </IconButton>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

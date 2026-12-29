@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { apiErrorMessage } from '../api/client';
 import { fetchEmpresaPatrimonio, salvarEmpresaPatrimonio } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
+import { AreaEdicao } from '../auth/permissao';
 import { SectionCard } from '../components/ui';
 
 const QUADROS = [
@@ -43,6 +45,8 @@ const CHAVES = [...QUADROS.flatMap((q) => q.campos.map(([k]) => k as string)), '
 export function PatrimonioEmpresaPage() {
   const { id = '' } = useParams();
   const queryClient = useQueryClient();
+  const { pode } = useAuth();
+  const podeEditar = pode('patrimonio.informacoes', 'editar');
   const { data, error } = useQuery({
     queryKey: ['patrimonio-empresa', id],
     queryFn: () => fetchEmpresaPatrimonio(id),
@@ -109,12 +113,16 @@ export function PatrimonioEmpresaPage() {
           {data.cliente.codigo} — {data.cliente.nome}
         </Typography>
         <Stack direction="row" spacing={1}>
-          <Button component={RouterLink} to={`/patrimonio/imoveis?cliente=${id}`}>
-            Ver imóveis
-          </Button>
-          <Button component={RouterLink} to={`/patrimonio/contabilizacao?cliente=${id}`}>
-            Contabilização
-          </Button>
+          {pode('patrimonio.imoveis', 'ver') && (
+            <Button component={RouterLink} to={`/patrimonio/imoveis?cliente=${id}`}>
+              Ver imóveis
+            </Button>
+          )}
+          {pode('patrimonio.contabilizacao', 'ver') && (
+            <Button component={RouterLink} to={`/patrimonio/contabilizacao?cliente=${id}`}>
+              Contabilização
+            </Button>
+          )}
         </Stack>
       </Stack>
 
@@ -124,26 +132,30 @@ export function PatrimonioEmpresaPage() {
         </Alert>
       )}
 
-      {QUADROS.map((q) => (
-        <SectionCard key={q.titulo} title={q.titulo}>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
-            {q.nota}
-          </Typography>
-          <Grid container spacing={2}>
-            {q.campos.map(([key, label]) => (
-              <Grid key={key} item xs={12} md={4}>
-                {campo(key, label)}
-              </Grid>
-            ))}
-          </Grid>
-        </SectionCard>
-      ))}
-      <SectionCard title="Observações">{campo('observacoes', 'Observações', { multiline: true, minRows: 3 })}</SectionCard>
+      <AreaEdicao podeEditar={podeEditar}>
+        {QUADROS.map((q) => (
+          <SectionCard key={q.titulo} title={q.titulo}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
+              {q.nota}
+            </Typography>
+            <Grid container spacing={2}>
+              {q.campos.map(([key, label]) => (
+                <Grid key={key} item xs={12} md={4}>
+                  {campo(key, label)}
+                </Grid>
+              ))}
+            </Grid>
+          </SectionCard>
+        ))}
+        <SectionCard title="Observações">{campo('observacoes', 'Observações', { multiline: true, minRows: 3 })}</SectionCard>
+      </AreaEdicao>
 
       <Stack direction="row" justifyContent="flex-end">
-        <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={salvando}>
-          {salvando ? 'Salvando...' : 'Salvar'}
-        </Button>
+        {podeEditar && (
+          <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={salvando}>
+            {salvando ? 'Salvando...' : 'Salvar'}
+          </Button>
+        )}
       </Stack>
     </Box>
   );

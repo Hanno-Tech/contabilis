@@ -20,6 +20,7 @@ import { useEffect, useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { apiErrorMessage, isConflict } from '../api/client';
 import { fetchEstruturaFicha, fetchFicha, updateFolha } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
 import { SectionCard } from '../components/ui';
 import {
   FILIACAO_SINDICAL_OPCOES,
@@ -57,6 +58,8 @@ export function ClienteFormPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { pode } = useAuth();
+  const podeSenhas = pode('pessoal.credenciais', 'editar');
 
   const [form, setForm] = useState<Record<string, string>>(() =>
     Object.fromEntries(SCALAR_KEYS.map((k) => [k, ''])),
@@ -163,13 +166,16 @@ export function ClienteFormPage() {
         ...(o.senha ? { senha: o.senha } : {}),
         ...(o.email_senha ? { email_senha: o.email_senha } : {}),
       }));
-    payload.credenciais = {
-      orgaos: orgaosPayload,
-      empregado_domestico: {
-        usuario: edUsuario || null,
-        ...(edSenha ? { senha: edSenha } : {}),
-      },
-    };
+    // Sem permissão, o campo não vai: a API mantém as senhas como estão.
+    if (podeSenhas) {
+      payload.credenciais = {
+        orgaos: orgaosPayload,
+        empregado_domestico: {
+          usuario: edUsuario || null,
+          ...(edSenha ? { senha: edSenha } : {}),
+        },
+      };
+    }
 
     setSaving(true);
     try {
@@ -384,7 +390,7 @@ export function ClienteFormPage() {
       {scalarCard('Dados de contribuintes individuais')}
 
       {/* Empregador doméstico */}
-      {visivel('Dados do empregador doméstico') && (
+      {podeSenhas && visivel('Dados do empregador doméstico') && (
         <SectionCard title="Dados do empregador doméstico">
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
             A senha é armazenada cifrada. Deixe em branco para manter a atual.
@@ -399,42 +405,44 @@ export function ClienteFormPage() {
       {scalarCard('Procurações')}
 
       {/* Senhas (por órgão) */}
-      <SectionCard
-        title="Senhas"
-        action={
-          <Button size="small" startIcon={<AddIcon />} onClick={() => setOrgaos([...orgaos, { tipo: '', link: '', usuario: '', senha: '', email: '', email_senha: '' }])}>
-            Adicionar órgão
-          </Button>
-        }
-      >
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
-          As senhas são armazenadas cifradas. Deixe a senha em branco para manter a atual.
-        </Typography>
-        <Stack spacing={2}>
-          {orgaos.map((o, i) => {
-            const set = (patch: Partial<OrgaoState>) => setOrgaos(orgaos.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-            return (
-              <Box key={o.id ?? i}>
-                {i > 0 && <Divider sx={{ mb: 2 }} />}
-                <Grid container spacing={2} alignItems="center">
-                  <Grid item xs={12} md={3}><TextField label="Órgão" value={o.tipo} onChange={(e) => set({ tipo: e.target.value })} fullWidth size="small" /></Grid>
-                  <Grid item xs={12} md={3}><TextField label="Link de acesso" value={o.link} onChange={(e) => set({ link: e.target.value })} fullWidth size="small" /></Grid>
-                  <Grid item xs={12} md={3}><TextField label="Usuário" value={o.usuario} onChange={(e) => set({ usuario: e.target.value })} fullWidth size="small" /></Grid>
-                  <Grid item xs={11} md={2}><TextField label="Senha" type="password" value={o.senha} onChange={(e) => set({ senha: e.target.value })} fullWidth size="small" placeholder="••••••" /></Grid>
-                  <Grid item xs={1}>
-                    <IconButton size="small" color="error" onClick={() => setOrgaos(orgaos.filter((_, j) => j !== i))}>
-                      <DeleteIcon fontSize="small" />
-                    </IconButton>
+      {podeSenhas && (
+        <SectionCard
+          title="Senhas"
+          action={
+            <Button size="small" startIcon={<AddIcon />} onClick={() => setOrgaos([...orgaos, { tipo: '', link: '', usuario: '', senha: '', email: '', email_senha: '' }])}>
+              Adicionar órgão
+            </Button>
+          }
+        >
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
+            As senhas são armazenadas cifradas. Deixe a senha em branco para manter a atual.
+          </Typography>
+          <Stack spacing={2}>
+            {orgaos.map((o, i) => {
+              const set = (patch: Partial<OrgaoState>) => setOrgaos(orgaos.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+              return (
+                <Box key={o.id ?? i}>
+                  {i > 0 && <Divider sx={{ mb: 2 }} />}
+                  <Grid container spacing={2} alignItems="center">
+                    <Grid item xs={12} md={3}><TextField label="Órgão" value={o.tipo} onChange={(e) => set({ tipo: e.target.value })} fullWidth size="small" /></Grid>
+                    <Grid item xs={12} md={3}><TextField label="Link de acesso" value={o.link} onChange={(e) => set({ link: e.target.value })} fullWidth size="small" /></Grid>
+                    <Grid item xs={12} md={3}><TextField label="Usuário" value={o.usuario} onChange={(e) => set({ usuario: e.target.value })} fullWidth size="small" /></Grid>
+                    <Grid item xs={11} md={2}><TextField label="Senha" type="password" value={o.senha} onChange={(e) => set({ senha: e.target.value })} fullWidth size="small" placeholder="••••••" /></Grid>
+                    <Grid item xs={1}>
+                      <IconButton size="small" color="error" onClick={() => setOrgaos(orgaos.filter((_, j) => j !== i))}>
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </Grid>
+                    <Grid item xs={12} md={6}><TextField label="E-mail do cadastro" value={o.email} onChange={(e) => set({ email: e.target.value })} fullWidth size="small" /></Grid>
+                    <Grid item xs={12} md={5}><TextField label="Senha do e-mail" type="password" value={o.email_senha} onChange={(e) => set({ email_senha: e.target.value })} fullWidth size="small" placeholder="••••••" /></Grid>
                   </Grid>
-                  <Grid item xs={12} md={6}><TextField label="E-mail do cadastro" value={o.email} onChange={(e) => set({ email: e.target.value })} fullWidth size="small" /></Grid>
-                  <Grid item xs={12} md={5}><TextField label="Senha do e-mail" type="password" value={o.email_senha} onChange={(e) => set({ email_senha: e.target.value })} fullWidth size="small" placeholder="••••••" /></Grid>
-                </Grid>
-              </Box>
-            );
-          })}
-          {orgaos.length === 0 && <Typography variant="body2" color="text.disabled">Nenhum órgão adicionado.</Typography>}
-        </Stack>
-      </SectionCard>
+                </Box>
+              );
+            })}
+            {orgaos.length === 0 && <Typography variant="body2" color="text.disabled">Nenhum órgão adicionado.</Typography>}
+          </Stack>
+        </SectionCard>
+      )}
 
       <Stack direction="row" spacing={2} justifyContent="flex-end">
         <Button component={RouterLink} to={`/clientes/${id}`}>Cancelar</Button>

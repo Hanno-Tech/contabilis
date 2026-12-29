@@ -1,6 +1,7 @@
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import GroupsIcon from '@mui/icons-material/Groups';
 import SearchIcon from '@mui/icons-material/Search';
 import {
@@ -27,11 +28,14 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiErrorMessage } from '../api/client';
 import { deleteEntidade, listEntidades } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
 import { EmptyState, Mono } from '../components/ui';
 import { TIPOS_ENTIDADE } from '../lib/listas';
 
 export function EntidadesListPage() {
   const navigate = useNavigate();
+  const { pode } = useAuth();
+  const podeEditar = pode('pessoal.entidades', 'editar');
   const queryClient = useQueryClient();
   const [q, setQ] = useState('');
   const [tipo, setTipo] = useState('');
@@ -66,9 +70,11 @@ export function EntidadesListPage() {
             {entidades ? `${entidades.length} registro(s)` : 'Carregando...'}
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/entidades/novo')}>
-          Novo cadastro
-        </Button>
+        {podeEditar && (
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/entidades/novo')}>
+            Novo cadastro
+          </Button>
+        )}
       </Stack>
 
       <Paper variant="outlined" sx={{ p: 2, mb: 2.5 }}>
@@ -153,16 +159,18 @@ export function EntidadesListPage() {
                   <TableCell>{e.cnpj ? <Mono>{e.cnpj}</Mono> : '—'}</TableCell>
                   <TableCell>{e.contato || '—'}</TableCell>
                   <TableCell align="right">
-                    <Tooltip title="Editar">
+                    <Tooltip title={podeEditar ? 'Editar' : 'Ver'}>
                       <IconButton size="small" onClick={() => navigate(`/entidades/${e.id}/editar`)}>
-                        <EditIcon fontSize="small" />
+                        {podeEditar ? <EditIcon fontSize="small" /> : <VisibilityIcon fontSize="small" />}
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Excluir">
-                      <IconButton size="small" color="error" onClick={() => excluir(e.id, e.nome)}>
-                        <DeleteIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
+                    {pode('pessoal.entidades', 'excluir') && (
+                      <Tooltip title="Excluir">
+                        <IconButton size="small" color="error" onClick={() => excluir(e.id, e.nome)}>
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

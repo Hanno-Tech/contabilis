@@ -19,10 +19,11 @@ import {
   createOcorrencia,
   fetchOcorrencia,
   fetchOcorrenciaOpcoes,
-  listClientes,
+  listOpcoesCliente,
   updateOcorrencia,
 } from '../api/resources';
 import { useAuth } from '../auth/AuthContext';
+import { AreaEdicao } from '../auth/permissao';
 import { SectionCard } from '../components/ui';
 import { rota, type Setor } from '../lib/setor';
 import { CampoData } from '../components/CampoData';
@@ -51,7 +52,8 @@ export function OcorrenciaFormPage({
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  const { user, pode } = useAuth();
+  const podeEditar = pode(`${setor}.ocorrencias`, 'editar');
   const isEdit = mode === 'edit';
 
   const [form, setForm] = useState<FormState>({
@@ -70,8 +72,8 @@ export function OcorrenciaFormPage({
 
   const { data: opcoes } = useQuery({ queryKey: ['ocorrencia-opcoes'], queryFn: fetchOcorrenciaOpcoes });
   const { data: clientes } = useQuery({
-    queryKey: ['clientes', 'todos'],
-    queryFn: () => listClientes({}),
+    queryKey: ['clientes', 'opcoes'],
+    queryFn: listOpcoesCliente,
   });
   const { data: ocorrencia, isLoading } = useQuery({
     queryKey: ['ocorrencia', id],
@@ -159,7 +161,7 @@ export function OcorrenciaFormPage({
         Voltar
       </Button>
       <Typography variant="h5" sx={{ mb: 3 }}>
-        {isEdit ? 'Editar ocorrência' : 'Nova ocorrência'}
+        {isEdit ? (podeEditar ? 'Editar ocorrência' : 'Ocorrência') : 'Nova ocorrência'}
       </Typography>
 
       {error && (
@@ -173,114 +175,118 @@ export function OcorrenciaFormPage({
         </Alert>
       )}
 
-      <SectionCard title="Ocorrência">
-        <Grid container spacing={2}>
-          <Grid item xs={12} md={8}>
-            <TextField
-              select
-              label="Cliente"
-              value={form.cliente_id}
-              onChange={(e) => setField('cliente_id', e.target.value)}
-              required
-              fullWidth
-              size="small"
-            >
-              {clientes?.map((c) => (
-                <MenuItem key={c.id} value={c.id}>
-                  {c.nome}
-                </MenuItem>
-              ))}
-            </TextField>
+      <AreaEdicao podeEditar={podeEditar}>
+        <SectionCard title="Ocorrência">
+          <Grid container spacing={2}>
+            <Grid item xs={12} md={8}>
+              <TextField
+                select
+                label="Cliente"
+                value={form.cliente_id}
+                onChange={(e) => setField('cliente_id', e.target.value)}
+                required
+                fullWidth
+                size="small"
+              >
+                {clientes?.map((c) => (
+                  <MenuItem key={c.id} value={c.id}>
+                    {c.nome}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid item xs={12} md={4}>
+              <CampoData
+                label="Data"
+                value={form.data}
+                onChange={(v) => setField('data', v)}
+                required
+                fullWidth
+                size="small"
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                label="O que aconteceu"
+                value={form.ocorrencia}
+                onChange={(e) => setField('ocorrencia', e.target.value)}
+                required
+                fullWidth
+                size="small"
+                multiline
+                minRows={3}
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                label="Por que aconteceu"
+                value={form.porque}
+                onChange={(e) => setField('porque', e.target.value)}
+                fullWidth
+                size="small"
+                multiline
+                minRows={3}
+                helperText="A causa ou motivo da ocorrência."
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                label="Medida adotada"
+                value={form.resolucao}
+                onChange={(e) => setField('resolucao', e.target.value)}
+                fullWidth
+                size="small"
+                multiline
+                minRows={3}
+                helperText="O que foi feito para resolver ou tratar a ocorrência."
+              />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField
+                select
+                label="Situação"
+                value={form.situacao}
+                onChange={(e) => setField('situacao', e.target.value)}
+                fullWidth
+                size="small"
+              >
+                {(opcoes?.situacoes ?? ['Resolvido', 'Não resolvido', 'Em análise']).map((s) => (
+                  <MenuItem key={s} value={s}>
+                    {s}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField
+                select
+                label="Responsável"
+                value={form.responsavel_id}
+                onChange={(e) => setField('responsavel_id', e.target.value)}
+                fullWidth
+                size="small"
+              >
+                <MenuItem value="">Ninguém</MenuItem>
+                {opcoes?.usuarios.map((u) => (
+                  <MenuItem key={u.id} value={u.id}>
+                    {u.nome}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
           </Grid>
-          <Grid item xs={12} md={4}>
-            <CampoData
-              label="Data"
-              value={form.data}
-              onChange={(v) => setField('data', v)}
-              required
-              fullWidth
-              size="small"
-            />
-          </Grid>
-          <Grid item xs={12}>
-            <TextField
-              label="O que aconteceu"
-              value={form.ocorrencia}
-              onChange={(e) => setField('ocorrencia', e.target.value)}
-              required
-              fullWidth
-              size="small"
-              multiline
-              minRows={3}
-            />
-          </Grid>
-          <Grid item xs={12}>
-            <TextField
-              label="Por que aconteceu"
-              value={form.porque}
-              onChange={(e) => setField('porque', e.target.value)}
-              fullWidth
-              size="small"
-              multiline
-              minRows={3}
-              helperText="A causa ou motivo da ocorrência."
-            />
-          </Grid>
-          <Grid item xs={12}>
-            <TextField
-              label="Medida adotada"
-              value={form.resolucao}
-              onChange={(e) => setField('resolucao', e.target.value)}
-              fullWidth
-              size="small"
-              multiline
-              minRows={3}
-              helperText="O que foi feito para resolver ou tratar a ocorrência."
-            />
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <TextField
-              select
-              label="Situação"
-              value={form.situacao}
-              onChange={(e) => setField('situacao', e.target.value)}
-              fullWidth
-              size="small"
-            >
-              {(opcoes?.situacoes ?? ['Resolvido', 'Não resolvido', 'Em análise']).map((s) => (
-                <MenuItem key={s} value={s}>
-                  {s}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <TextField
-              select
-              label="Responsável"
-              value={form.responsavel_id}
-              onChange={(e) => setField('responsavel_id', e.target.value)}
-              fullWidth
-              size="small"
-            >
-              <MenuItem value="">Ninguém</MenuItem>
-              {opcoes?.usuarios.map((u) => (
-                <MenuItem key={u.id} value={u.id}>
-                  {u.nome}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Grid>
-        </Grid>
-      </SectionCard>
+        </SectionCard>
+      </AreaEdicao>
 
       <Stack direction="row" spacing={2} justifyContent="flex-end">
         <Button component={RouterLink} to={rota(setor, '/ocorrencias')}>
           Cancelar
         </Button>
-        <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={saving}>
-          {saving ? 'Salvando...' : 'Salvar'}
-        </Button>
+        {podeEditar && (
+          <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={saving}>
+            {saving ? 'Salvando...' : 'Salvar'}
+          </Button>
+        )}
       </Stack>
     </Box>
   );

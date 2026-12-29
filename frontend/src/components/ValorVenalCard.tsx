@@ -23,6 +23,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiErrorMessage } from '../api/client';
 import { excluirExercicio, listExercicios, salvarExercicio } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
 import { lerDecimal, moeda, percentual } from '../lib/formatos';
 import type { Exercicio } from '../types';
 import { SectionCard } from './ui';
@@ -35,6 +36,8 @@ const paraTexto = (v: number | null | undefined) => (v == null ? '' : String(v).
  */
 export function ValorVenalCard({ imovelId, rural }: { imovelId: string; rural: boolean }) {
   const queryClient = useQueryClient();
+  const { pode } = useAuth();
+  const podeEditar = pode('patrimonio.imoveis', 'editar');
   const chave = ['exercicios', imovelId];
   const { data: exercicios } = useQuery({ queryKey: chave, queryFn: () => listExercicios(imovelId) });
   const [edicao, setEdicao] = useState<{ novo: boolean; ano: string; venal: string; aliquota: string; iptu: string } | null>(null);
@@ -87,9 +90,11 @@ export function ValorVenalCard({ imovelId, rural }: { imovelId: string; rural: b
     <SectionCard
       title="Histórico do valor venal"
       action={
-        <Button type="button" size="small" startIcon={<AddIcon />} onClick={() => abrir()}>
-          Novo exercício
-        </Button>
+        podeEditar && (
+          <Button type="button" size="small" startIcon={<AddIcon />} onClick={() => abrir()}>
+            Novo exercício
+          </Button>
+        )
       }
     >
       {rural && (
@@ -124,12 +129,16 @@ export function ValorVenalCard({ imovelId, rural }: { imovelId: string; rural: b
                   />
                 </TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                  <IconButton type="button" size="small" aria-label={`Editar ${e.exercicio}`} onClick={() => abrir(e)}>
-                    <EditOutlinedIcon fontSize="small" />
-                  </IconButton>
-                  <IconButton type="button" size="small" aria-label={`Excluir ${e.exercicio}`} onClick={() => excluir(e.exercicio)}>
-                    <DeleteOutlineIcon fontSize="small" />
-                  </IconButton>
+                  {podeEditar && (
+                    <IconButton type="button" size="small" aria-label={`Editar ${e.exercicio}`} onClick={() => abrir(e)}>
+                      <EditOutlinedIcon fontSize="small" />
+                    </IconButton>
+                  )}
+                  {pode('patrimonio.imoveis', 'excluir') && (
+                    <IconButton type="button" size="small" aria-label={`Excluir ${e.exercicio}`} onClick={() => excluir(e.exercicio)}>
+                      <DeleteOutlineIcon fontSize="small" />
+                    </IconButton>
+                  )}
                 </TableCell>
               </TableRow>
             ))}

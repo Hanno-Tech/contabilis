@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { AppError, asyncHandler, Conflict, NotFound } from '../../lib/errors.js';
 import { requireAuth } from '../../middleware/auth.js';
+import { exigir } from '../../middleware/permissao.js';
 import { validateBody } from '../../middleware/validate.js';
 import { imovelInputSchema, imovelUpdateSchema, type ImovelInput, type ImovelUpdate } from './imoveis.schema.js';
 import * as repo from './imoveis.repository.js';
@@ -27,6 +28,7 @@ async function garantirNumeroLivre(input: ImovelInput, ignorarId?: string) {
 
 imoveisRouter.get(
   '/',
+  exigir('patrimonio.imoveis', 'ver'),
   asyncHandler(async (req, res) => {
     const { q, cliente_id, tipo, situacao, forma_aquisicao } = req.query;
     res.json(
@@ -45,6 +47,7 @@ imoveisRouter.get(
 // Fica antes de '/:id' para não ser tomada como um id.
 imoveisRouter.post(
   '/importar',
+  exigir('patrimonio.imoveis', 'editar'),
   validateBody(importarSchema),
   asyncHandler(async (req, res) => {
     const resultado = await importarImoveis(
@@ -60,6 +63,7 @@ imoveisRouter.post(
 
 imoveisRouter.get(
   '/:id',
+  exigir('patrimonio.imoveis', 'ver'),
   asyncHandler(async (req, res) => {
     const imovel = await repo.getImovel(req.params.id);
     if (!imovel) throw NotFound('Imóvel não encontrado');
@@ -69,6 +73,7 @@ imoveisRouter.get(
 
 imoveisRouter.post(
   '/',
+  exigir('patrimonio.imoveis', 'editar'),
   validateBody(imovelInputSchema),
   asyncHandler(async (req, res) => {
     const input = req.body as ImovelInput;
@@ -83,6 +88,7 @@ imoveisRouter.post(
 // Editar (locking otimista)
 imoveisRouter.put(
   '/:id',
+  exigir('patrimonio.imoveis', 'editar'),
   validateBody(imovelUpdateSchema),
   asyncHandler(async (req, res) => {
     const { version, ...input } = req.body as ImovelUpdate;
@@ -104,6 +110,7 @@ imoveisRouter.put(
 
 imoveisRouter.delete(
   '/:id',
+  exigir('patrimonio.imoveis', 'excluir'),
   asyncHandler(async (req, res) => {
     const before = await repo.getImovel(req.params.id);
     if (!before) throw NotFound('Imóvel não encontrado');
