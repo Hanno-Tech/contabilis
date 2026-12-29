@@ -7,7 +7,7 @@ import * as repo from './imoveis.repository.js';
 import { importarImoveis, importarSchema, type ImportarInput } from './imoveis.importar.js';
 import * as audit from '../audit/audit.repository.js';
 
-/** Controle de imóveis dos clientes (setor de patrimônio). */
+/** Controle de imóveis dos clientes (setor de imóveis). */
 export const imoveisRouter = Router();
 imoveisRouter.use(requireAuth);
 
