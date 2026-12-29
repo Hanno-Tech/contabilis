@@ -34,6 +34,7 @@ import {
 import { fetchDashboard } from '../api/resources';
 import { useAuth } from '../auth/AuthContext';
 import { EmptyState, Mono, SectionCard, formatCompetencia, formatDate } from '../components/ui';
+import type { Pode } from '../lib/permissoes';
 import type { ClienteIncompleto, Dashboard, EventoProximo, Vencimento } from '../types';
 
 const CHART_COLORS = ['#FF8A1E', '#0E9F6E', '#52473D', '#0EA5E9', '#D97706', '#E11D48', '#14B8A6', '#EF8E19'];
@@ -364,7 +365,7 @@ function Rosca({ data }: { data: { label: string; total: number }[] }) {
 
 // ----------------------------------------------------------- Atividade (D)
 /** Rota de destino de um item da trilha de auditoria, por tipo de registro. */
-function atividadeDestino(entidade: string, id: string): string {
+function atividadeDestino(entidade: string, id: string, pode: Pode): string {
   switch (entidade) {
     case 'ocorrencia':
       return `/ocorrencias/${id}/editar`;
@@ -373,12 +374,13 @@ function atividadeDestino(entidade: string, id: string): string {
     case 'evento':
       return `/eventos-futuros/${id}/editar`;
     default:
-      return `/clientes/${id}`;
+      return pode('pessoal.informacoes', 'ver') ? `/clientes/${id}` : `/informacoes-gerais/${id}/editar`;
   }
 }
 
-function AtividadeBlock({ data }: { data: Dashboard['atividade'] }) {
+function AtividadeBlock({ data }: { data: NonNullable<Dashboard['atividade']> }) {
   const navigate = useNavigate();
+  const { pode } = useAuth();
   return (
     <SectionCard
       fill
@@ -420,7 +422,7 @@ function AtividadeBlock({ data }: { data: Dashboard['atividade'] }) {
               direction="row"
               spacing={1.25}
               alignItems="center"
-              onClick={() => navigate(atividadeDestino(a.entidade, a.entidade_id))}
+              onClick={() => navigate(atividadeDestino(a.entidade, a.entidade_id, pode))}
               sx={{ cursor: 'pointer', '&:hover .lbl': { color: 'primary.main' } }}
             >
               <Box
@@ -602,7 +604,9 @@ export function DashboardPage() {
     );
   }
 
+  // Blocos `null` são de módulos que a pessoa não vê.
   const { kpis, vencimentos, composicao, atividade, incompletos, eventos } = data;
+  const vazio = !kpis && !vencimentos && !composicao && !atividade && !incompletos && !eventos;
 
   return (
     <Box>
@@ -615,90 +619,112 @@ export function DashboardPage() {
         </Typography>
       </Box>
 
+      {vazio && <EmptyState message="Nenhum bloco do painel está liberado para você." />}
+
       {/* A — KPIs */}
       <Grid container spacing={2.5} sx={{ mb: 1 }}>
-        <Grid item xs={6} md={3}>
-          <KpiCard
-            icon={<GroupsIcon />}
-            value={kpis.clientes_ativos}
-            label="Clientes ativos"
-            hint={`${kpis.clientes_total} no total`}
-            color="#4F46E5"
-            onClick={() => undefined}
-          />
-        </Grid>
-        <Grid item xs={6} md={3}>
-          <KpiCard
-            icon={<WarningAmberIcon />}
-            value={incompletos.length}
-            label="Cadastros incompletos"
-            hint="empresas a completar"
-            color="#D97706"
-          />
-        </Grid>
-        <Grid item xs={6} md={3}>
-          <KpiCard
-            icon={<EventNoteIcon />}
-            value={eventos.length}
-            label="Eventos a lançar"
-            hint="competência próxima"
-            color="#0E9F6E"
-          />
-        </Grid>
-        <Grid item xs={6} md={3}>
-          <KpiCard
-            icon={<NotificationsActiveIcon />}
-            value={kpis.vencimentos_vencidos + kpis.vencimentos_30}
-            label="Vencimentos urgentes"
-            hint={`${kpis.vencimentos_vencidos} vencido(s) · ${kpis.vencimentos_30} em 30 dias`}
-            color="#E11D48"
-          />
-        </Grid>
+        {kpis && (
+          <Grid item xs={6} md={3}>
+            <KpiCard
+              icon={<GroupsIcon />}
+              value={kpis.clientes_ativos}
+              label="Clientes ativos"
+              hint={`${kpis.clientes_total} no total`}
+              color="#4F46E5"
+              onClick={() => undefined}
+            />
+          </Grid>
+        )}
+        {incompletos && (
+          <Grid item xs={6} md={3}>
+            <KpiCard
+              icon={<WarningAmberIcon />}
+              value={incompletos.length}
+              label="Cadastros incompletos"
+              hint="empresas a completar"
+              color="#D97706"
+            />
+          </Grid>
+        )}
+        {eventos && (
+          <Grid item xs={6} md={3}>
+            <KpiCard
+              icon={<EventNoteIcon />}
+              value={eventos.length}
+              label="Eventos a lançar"
+              hint="competência próxima"
+              color="#0E9F6E"
+            />
+          </Grid>
+        )}
+        {kpis && kpis.vencimentos_vencidos !== null && kpis.vencimentos_30 !== null && (
+          <Grid item xs={6} md={3}>
+            <KpiCard
+              icon={<NotificationsActiveIcon />}
+              value={kpis.vencimentos_vencidos + kpis.vencimentos_30}
+              label="Vencimentos urgentes"
+              hint={`${kpis.vencimentos_vencidos} vencido(s) · ${kpis.vencimentos_30} em 30 dias`}
+              color="#E11D48"
+            />
+          </Grid>
+        )}
       </Grid>
 
       <Grid container spacing={2.5} sx={{ mt: 0 }}>
         {/* B — Alertas (coluna principal) */}
-        <Grid item xs={12} md={7}>
-          <VencimentosBlock data={vencimentos} />
-        </Grid>
+        {vencimentos && (
+          <Grid item xs={12} md={7}>
+            <VencimentosBlock data={vencimentos} />
+          </Grid>
+        )}
         {/* D — Atividade (coluna lateral) */}
-        <Grid item xs={12} md={5}>
-          <AtividadeBlock data={atividade} />
-        </Grid>
+        {atividade && (
+          <Grid item xs={12} md={5}>
+            <AtividadeBlock data={atividade} />
+          </Grid>
+        )}
       </Grid>
 
       {/* E/F — Cadastros incompletos + eventos a lançar */}
       <Grid container spacing={2.5} sx={{ mt: 0 }}>
-        <Grid item xs={12} md={7}>
-          <IncompletosBlock data={incompletos} />
-        </Grid>
-        <Grid item xs={12} md={5}>
-          <EventosBlock data={eventos} />
-        </Grid>
+        {incompletos && (
+          <Grid item xs={12} md={7}>
+            <IncompletosBlock data={incompletos} />
+          </Grid>
+        )}
+        {eventos && (
+          <Grid item xs={12} md={5}>
+            <EventosBlock data={eventos} />
+          </Grid>
+        )}
       </Grid>
 
       {/* C — Composição */}
-      <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 2, mb: 1.5 }}>
-        <InsightsIcon color="primary" />
-        <Typography variant="h6">Composição da carteira</Typography>
-      </Stack>
-      <Grid container spacing={2.5}>
-        <Grid item xs={12} md={6}>
-          <SectionCard title="Clientes por responsável" icon={<GroupsIcon color="action" />}>
-            <BarsHorizontais data={composicao.por_responsavel} />
-          </SectionCard>
-        </Grid>
-        <Grid item xs={12} md={6}>
-          <SectionCard title="Por regime de tributação" icon={<PieChartIcon color="action" />}>
-            <Rosca data={composicao.por_regime} />
-          </SectionCard>
-        </Grid>
-        <Grid item xs={12} md={6}>
-          <SectionCard title="Por situação" icon={<PieChartIcon color="action" />}>
-            <Rosca data={composicao.por_situacao} />
-          </SectionCard>
-        </Grid>
-      </Grid>
+      {composicao && (
+        <>
+          <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 2, mb: 1.5 }}>
+            <InsightsIcon color="primary" />
+            <Typography variant="h6">Composição da carteira</Typography>
+          </Stack>
+          <Grid container spacing={2.5}>
+            <Grid item xs={12} md={6}>
+              <SectionCard title="Clientes por responsável" icon={<GroupsIcon color="action" />}>
+                <BarsHorizontais data={composicao.por_responsavel} />
+              </SectionCard>
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <SectionCard title="Por regime de tributação" icon={<PieChartIcon color="action" />}>
+                <Rosca data={composicao.por_regime} />
+              </SectionCard>
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <SectionCard title="Por situação" icon={<PieChartIcon color="action" />}>
+                <Rosca data={composicao.por_situacao} />
+              </SectionCard>
+            </Grid>
+          </Grid>
+        </>
+      )}
     </Box>
   );
 }

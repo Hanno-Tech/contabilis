@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { asyncHandler, Conflict, NotFound } from '../../lib/errors.js';
 import { requireAuth } from '../../middleware/auth.js';
+import { exigirAlgumSetor, exigirSetorBody, exigirSetorDoRegistro, exigirSetorQuery } from '../../middleware/permissao.js';
 import { validateBody } from '../../middleware/validate.js';
 import { setorDaQuery } from '../../lib/setor.js';
 import { listSelectableUsers } from '../auth/usuarios.repository.js';
@@ -25,6 +26,7 @@ const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/S
 // Opções para selects/filtros (antes de '/:id')
 pendenciasRouter.get(
   '/opcoes',
+  exigirAlgumSetor('pendencias'),
   asyncHandler(async (_req, res) => {
     res.json({ usuarios: await listSelectableUsers(), situacoes: [...SITUACOES_PENDENCIA] });
   }),
@@ -33,6 +35,7 @@ pendenciasRouter.get(
 // Listar com busca e filtros
 pendenciasRouter.get(
   '/',
+  exigirSetorQuery('pendencias', 'ver'),
   asyncHandler(async (req, res) => {
     const { setor, q, cliente_id, situacao, solucao_id, data_de, data_ate } = req.query;
     res.json(
@@ -51,6 +54,7 @@ pendenciasRouter.get(
 
 pendenciasRouter.get(
   '/:id',
+  exigirSetorDoRegistro('pendencias', 'ver', 'Pendência não encontrada'),
   asyncHandler(async (req, res) => {
     const pendencia = await repo.getPendencia(req.params.id);
     if (!pendencia) throw NotFound('Pendência não encontrada');
@@ -62,6 +66,7 @@ pendenciasRouter.get(
 pendenciasRouter.post(
   '/',
   validateBody(pendenciaInputSchema),
+  exigirSetorBody('pendencias', 'editar'),
   asyncHandler(async (req, res) => {
     const id = await repo.createPendencia(
       req.body,
@@ -77,6 +82,7 @@ pendenciasRouter.post(
 // Editar / alterar situação (locking otimista)
 pendenciasRouter.put(
   '/:id',
+  exigirSetorDoRegistro('pendencias', 'editar', 'Pendência não encontrada'),
   validateBody(pendenciaUpdateSchema),
   asyncHandler(async (req, res) => {
     const { version, ...input } = req.body as PendenciaUpdate;
@@ -95,6 +101,7 @@ pendenciasRouter.put(
 // Excluir
 pendenciasRouter.delete(
   '/:id',
+  exigirSetorDoRegistro('pendencias', 'excluir', 'Pendência não encontrada'),
   asyncHandler(async (req, res) => {
     const before = await repo.getPendencia(req.params.id);
     if (!before) throw NotFound('Pendência não encontrada');

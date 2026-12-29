@@ -22,7 +22,8 @@ import { alpha } from '@mui/material/styles';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { fetchOcorrenciaOpcoes, listClientes, listOcorrencias } from '../api/resources';
+import { fetchOcorrenciaOpcoes, listOpcoesCliente, listOcorrencias } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
 import { EmptyState, Mono, formatDate } from '../components/ui';
 import { rota, type Setor } from '../lib/setor';
 import { CampoData } from '../components/CampoData';
@@ -63,6 +64,7 @@ function trunc(v: string | null, max = 90): string {
 
 export function OcorrenciasListPage({ setor = 'pessoal' }: { setor?: Setor }) {
   const navigate = useNavigate();
+  const { pode } = useAuth();
   const [searchParams] = useSearchParams();
   const [q, setQ] = useState('');
   const [clienteId, setClienteId] = useState(searchParams.get('cliente') ?? '');
@@ -73,8 +75,8 @@ export function OcorrenciasListPage({ setor = 'pessoal' }: { setor?: Setor }) {
 
   const { data: opcoes } = useQuery({ queryKey: ['ocorrencia-opcoes'], queryFn: fetchOcorrenciaOpcoes });
   const { data: clientes } = useQuery({
-    queryKey: ['clientes', 'todos'],
-    queryFn: () => listClientes({}),
+    queryKey: ['clientes', 'opcoes'],
+    queryFn: listOpcoesCliente,
   });
 
   const { data: ocorrencias, isFetching } = useQuery({
@@ -104,9 +106,11 @@ export function OcorrenciasListPage({ setor = 'pessoal' }: { setor?: Setor }) {
             {ocorrencias ? `${ocorrencias.length} ocorrência(s)` : 'Carregando...'}
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate(rota(setor, '/ocorrencias/nova'))}>
-          Nova ocorrência
-        </Button>
+        {pode(`${setor}.ocorrencias`, 'editar') && (
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate(rota(setor, '/ocorrencias/nova'))}>
+            Nova ocorrência
+          </Button>
+        )}
       </Stack>
 
       <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>

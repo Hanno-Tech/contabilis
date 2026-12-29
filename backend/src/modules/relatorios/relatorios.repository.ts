@@ -67,6 +67,19 @@ const PROCURACOES: Array<{ campo: string; situacao: string; tipo: string }> = [
 
 // ================================================================ Relatórios
 
+const DOMESTICO = 'Empregado doméstico';
+
+/** Tira do relatório as colunas que vêm das credenciais (login do e-social do doméstico). */
+export function semCredenciais(rel: Relatorio): Relatorio {
+  const ocultas = new Set(rel.colunas.filter((c) => c.grupo === DOMESTICO).map((c) => c.key));
+  if (ocultas.size === 0) return rel;
+  return {
+    ...rel,
+    colunas: rel.colunas.filter((c) => !ocultas.has(c.key)),
+    linhas: rel.linhas.map((l) => Object.fromEntries(Object.entries(l).filter(([k]) => !ocultas.has(k)))),
+  };
+}
+
 /**
  * 1 — Fechamento da folha. Espelha a planilha "Modelo fechamento": mesmas
  * colunas, na mesma ordem e com os mesmos grupos de cabeçalho.
@@ -77,7 +90,6 @@ export async function relFechamentoFolha(): Promise<Relatorio> {
   const FOLHA = 'Informações relevantes para a folha de pagamento';
   const ENVIO = 'Forma de envio dos documentos';
   const INSS = 'Dados para elaboração da guia de INSS autônomo/facultativo';
-  const DOMESTICO = 'Empregado doméstico';
 
   const rows = await clientesComFolha()
     // Credenciais do empregado doméstico: chave fixa, no máximo uma por cliente.

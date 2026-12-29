@@ -23,6 +23,7 @@ import { alpha } from '@mui/material/styles';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { fetchCamposPersonalizado, fetchRelatorio, gerarRelatorioPersonalizado, listRelatorios } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
 import type { Relatorio } from '../types';
 import { EmptyState } from '../components/ui';
 import { exportRelatorioExcel } from '../lib/exportExcel';
@@ -97,6 +98,7 @@ function filtrarLinhas(
 }
 
 export function RelatoriosPage({ setor = 'pessoal' }: { setor?: SetorApp }) {
+  const { pode } = useAuth();
   const [selected, setSelected] = useState<string | null>(null);
   const [busca, setBusca] = useState('');
   const [dataDe, setDataDe] = useState('');
@@ -177,7 +179,7 @@ export function RelatoriosPage({ setor = 'pessoal' }: { setor?: SetorApp }) {
       <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mb: 3 }}>
         {[
           ...(catalogo ?? []),
-          ...(setor === 'pessoal'
+          ...(setor === 'pessoal' && pode('pessoal.informacoes', 'ver')
             ? [{
                 key: PERSONALIZADO,
                 titulo: 'Relatório personalizado',

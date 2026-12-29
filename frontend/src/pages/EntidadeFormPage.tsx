@@ -18,6 +18,8 @@ import { useEffect, useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { apiErrorMessage, isConflict } from '../api/client';
 import { createEntidade, fetchEntidade, updateEntidade } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
+import { AreaEdicao } from '../auth/permissao';
 import { SectionCard, formatDocumento, isValidDocumento } from '../components/ui';
 import { TIPOS_ENTIDADE } from '../lib/listas';
 
@@ -45,6 +47,8 @@ export function EntidadeFormPage({ mode }: { mode: 'create' | 'edit' }) {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { pode } = useAuth();
+  const podeEditar = pode('pessoal.entidades', 'editar');
   const isEdit = mode === 'edit';
 
   const [form, setForm] = useState<FormState>(emptyForm);
@@ -126,7 +130,7 @@ export function EntidadeFormPage({ mode }: { mode: 'create' | 'edit' }) {
         Voltar
       </Button>
       <Typography variant="h5" sx={{ mb: 3 }}>
-        {isEdit ? 'Editar cadastro' : 'Novo sindicato ou empresa de SST'}
+        {isEdit ? (podeEditar ? 'Editar cadastro' : 'Cadastro') : 'Novo sindicato ou empresa de SST'}
       </Typography>
 
       {error && (
@@ -140,84 +144,88 @@ export function EntidadeFormPage({ mode }: { mode: 'create' | 'edit' }) {
         </Alert>
       )}
 
-      <SectionCard title="Dados do cadastro">
-        <Grid container spacing={2}>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              select
-              label="Tipo"
-              value={form.tipo}
-              onChange={(e) => setField('tipo', e.target.value)}
-              fullWidth
-              size="small"
-              required
-            >
-              {TIPOS_ENTIDADE.map((t) => (
-                <MenuItem key={t} value={t}>
-                  {t}
-                </MenuItem>
-              ))}
-            </TextField>
+      <AreaEdicao podeEditar={podeEditar}>
+        <SectionCard title="Dados do cadastro">
+          <Grid container spacing={2}>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                select
+                label="Tipo"
+                value={form.tipo}
+                onChange={(e) => setField('tipo', e.target.value)}
+                fullWidth
+                size="small"
+                required
+              >
+                {TIPOS_ENTIDADE.map((t) => (
+                  <MenuItem key={t} value={t}>
+                    {t}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                label="Código"
+                value={form.codigo}
+                onChange={(e) => setField('codigo', e.target.value)}
+                fullWidth
+                size="small"
+                helperText="Opcional — o código usado internamente pelo setor"
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                label="Nome"
+                value={form.nome}
+                onChange={(e) => setField('nome', e.target.value)}
+                required
+                fullWidth
+                size="small"
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                label="CNPJ / CPF"
+                value={form.cnpj}
+                onChange={(e) => setField('cnpj', formatDocumento(e.target.value))}
+                fullWidth
+                size="small"
+                placeholder="00.000.000/0000-00"
+                inputProps={{ maxLength: 18 }}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                label="Contato"
+                value={form.contato}
+                onChange={(e) => setField('contato', e.target.value)}
+                fullWidth
+                size="small"
+                helperText="Telefone, e-mail ou pessoa de referência"
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <FormControlLabel
+                control={
+                  <Switch checked={form.ativo} onChange={(e) => setField('ativo', e.target.checked)} />
+                }
+                label="Ativo"
+              />
+            </Grid>
           </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              label="Código"
-              value={form.codigo}
-              onChange={(e) => setField('codigo', e.target.value)}
-              fullWidth
-              size="small"
-              helperText="Opcional — o código usado internamente pelo setor"
-            />
-          </Grid>
-          <Grid item xs={12}>
-            <TextField
-              label="Nome"
-              value={form.nome}
-              onChange={(e) => setField('nome', e.target.value)}
-              required
-              fullWidth
-              size="small"
-            />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              label="CNPJ / CPF"
-              value={form.cnpj}
-              onChange={(e) => setField('cnpj', formatDocumento(e.target.value))}
-              fullWidth
-              size="small"
-              placeholder="00.000.000/0000-00"
-              inputProps={{ maxLength: 18 }}
-            />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              label="Contato"
-              value={form.contato}
-              onChange={(e) => setField('contato', e.target.value)}
-              fullWidth
-              size="small"
-              helperText="Telefone, e-mail ou pessoa de referência"
-            />
-          </Grid>
-          <Grid item xs={12}>
-            <FormControlLabel
-              control={
-                <Switch checked={form.ativo} onChange={(e) => setField('ativo', e.target.checked)} />
-              }
-              label="Ativo"
-            />
-          </Grid>
-        </Grid>
-      </SectionCard>
+        </SectionCard>
+      </AreaEdicao>
 
       <Stack direction="row" spacing={2} justifyContent="flex-end">
         <Button component={RouterLink} to="/entidades">
           Cancelar
         </Button>
-        <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={saving}>
-          {saving ? 'Salvando...' : 'Salvar'}
-        </Button>
+        {podeEditar && (
+          <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={saving}>
+            {saving ? 'Salvando...' : 'Salvar'}
+          </Button>
+        )}
       </Stack>
     </Box>
   );

@@ -165,8 +165,8 @@ export interface AlteracoesTable {
   usuario_id: string | null;
   usuario_nome: string | null;
   alteracoes: ColumnType<FieldChange[], string, string>;
-  /** NULL = cadastro geral do cliente, de interesse dos dois setores. */
-  setor: SetorApp | null;
+  /** NULL = cadastro geral do cliente, de interesse dos dois setores. 'admin' = mudança de acesso. */
+  setor: SetorApp | 'admin' | null;
   created_at: Generated<Timestamp>;
 }
 
@@ -257,6 +257,9 @@ export interface UsuariosTable {
   email: string | null;
   senha_hash: string;
   ativo: Generated<boolean>;
+  is_admin: Generated<boolean>;
+  /** Versão do acesso (locking otimista da tela de administração). */
+  version: Generated<number>;
   ultimo_acesso: Timestamp | null;
   created_at: Generated<Timestamp>;
   updated_at: Generated<Timestamp>;
@@ -414,8 +417,29 @@ export interface ImoveisTable {
   updated_at: Generated<Timestamp>;
 }
 
+/** O que cada usuário pode em cada módulo. Sem linha = sem acesso. */
+export interface UsuarioPermissoesTable {
+  usuario_id: string;
+  modulo: string;
+  ver: Generated<boolean>;
+  editar: Generated<boolean>;
+  excluir: Generated<boolean>;
+}
+
+/** Quem revelou qual senha (nunca o valor). */
+export interface AcessosSenhaTable {
+  id: Generated<string>;
+  usuario_id: string;
+  origem: 'cliente' | 'setor';
+  registro_id: string;
+  rotulo: string;
+  created_at: Generated<Timestamp>;
+}
+
 export interface Database {
   usuarios: UsuariosTable;
+  usuario_permissoes: UsuarioPermissoesTable;
+  acessos_senha: AcessosSenhaTable;
   clientes: ClientesTable;
   cliente_folha: ClienteFolhaTable;
   cliente_credenciais: ClienteCredenciaisTable;

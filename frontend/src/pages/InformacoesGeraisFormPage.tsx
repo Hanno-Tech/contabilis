@@ -16,6 +16,8 @@ import { useEffect, useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { apiErrorMessage, isConflict } from '../api/client';
 import { createCliente, fetchCliente, updateCliente } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
+import { AreaEdicao } from '../auth/permissao';
 import { SectionCard, formatDocumento, isValidDocumento } from '../components/ui';
 import { RESPONSAVEL_FOLHA_OPCOES, TIPO_CLIENTE_OPCOES } from '../lib/listas';
 import { CampoData } from '../components/CampoData';
@@ -55,6 +57,8 @@ export function InformacoesGeraisFormPage({ mode }: { mode: 'create' | 'edit' })
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { pode } = useAuth();
+  const podeEditar = pode('clientes', 'editar');
   const isEdit = mode === 'edit';
 
   const [form, setForm] = useState<FormState>(emptyForm);
@@ -142,7 +146,7 @@ export function InformacoesGeraisFormPage({ mode }: { mode: 'create' | 'edit' })
         Voltar
       </Button>
       <Typography variant="h5" sx={{ mb: 3 }}>
-        {isEdit ? 'Editar informações gerais' : 'Novo cliente'}
+        {isEdit ? (podeEditar ? 'Editar informações gerais' : 'Informações gerais') : 'Novo cliente'}
       </Typography>
 
       {error && (
@@ -156,83 +160,87 @@ export function InformacoesGeraisFormPage({ mode }: { mode: 'create' | 'edit' })
         </Alert>
       )}
 
-      <SectionCard title="Clientes">
-        <Grid container spacing={2}>
-          <Grid item xs={12} sm={4}>
-            <TextField label="Código" type="number" value={form.codigo} onChange={(e) => setField('codigo', e.target.value)} required fullWidth size="small" />
-          </Grid>
-          <Grid item xs={12} sm={8}>
-            <TextField label="Razão Social" value={form.nome} onChange={(e) => setField('nome', e.target.value)} required fullWidth size="small" />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              label="CNPJ / CPF"
-              value={form.cnpj}
-              onChange={(e) => setField('cnpj', formatDocumento(e.target.value))}
-              fullWidth
-              size="small"
-              placeholder="00.000.000/0000-00"
-              inputProps={{ maxLength: 18 }}
-            />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField select label="Tipo" value={form.tipo_cliente} onChange={(e) => setField('tipo_cliente', e.target.value)} fullWidth size="small">
-              <MenuItem value=""><em>Não informado</em></MenuItem>
-              {withCurrent(TIPO_CLIENTE_OPCOES, form.tipo_cliente).map((s) => (
-                <MenuItem key={s} value={s}>{s}</MenuItem>
-              ))}
-            </TextField>
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField select label="Regime de tributação" value={form.regime_tributacao} onChange={(e) => setField('regime_tributacao', e.target.value)} fullWidth size="small">
-              <MenuItem value=""><em>Não informado</em></MenuItem>
-              {withCurrent(REGIME_OPCOES, form.regime_tributacao).map((s) => (
-                <MenuItem key={s} value={s}>{s}</MenuItem>
-              ))}
-            </TextField>
-          </Grid>
-          {/* No cadastro de novo cliente não se pede o responsável: ele é
-              definido na ficha, em "Responsável pelo fechamento da folha".
-              Na edição o campo continua, para manter o que já está gravado. */}
-          {isEdit && (
+      <AreaEdicao podeEditar={podeEditar}>
+        <SectionCard title="Clientes">
+          <Grid container spacing={2}>
+            <Grid item xs={12} sm={4}>
+              <TextField label="Código" type="number" value={form.codigo} onChange={(e) => setField('codigo', e.target.value)} required fullWidth size="small" />
+            </Grid>
+            <Grid item xs={12} sm={8}>
+              <TextField label="Razão Social" value={form.nome} onChange={(e) => setField('nome', e.target.value)} required fullWidth size="small" />
+            </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
-                select
-                label="Responsável"
-                value={form.responsavel}
-                onChange={(e) => setField('responsavel', e.target.value)}
+                label="CNPJ / CPF"
+                value={form.cnpj}
+                onChange={(e) => setField('cnpj', formatDocumento(e.target.value))}
                 fullWidth
                 size="small"
-              >
+                placeholder="00.000.000/0000-00"
+                inputProps={{ maxLength: 18 }}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField select label="Tipo" value={form.tipo_cliente} onChange={(e) => setField('tipo_cliente', e.target.value)} fullWidth size="small">
                 <MenuItem value=""><em>Não informado</em></MenuItem>
-                {withCurrent(RESPONSAVEL_FOLHA_OPCOES, form.responsavel).map((s) => (
+                {withCurrent(TIPO_CLIENTE_OPCOES, form.tipo_cliente).map((s) => (
                   <MenuItem key={s} value={s}>{s}</MenuItem>
                 ))}
               </TextField>
             </Grid>
-          )}
-          <Grid item xs={12} sm={6}>
-            <TextField select label="Situação" value={form.situacao} onChange={(e) => setField('situacao', e.target.value)} fullWidth size="small">
-              {withCurrent(SITUACOES, form.situacao).map((s) => (
-                <MenuItem key={s} value={s}>
-                  {s}
-                </MenuItem>
-              ))}
-            </TextField>
+            <Grid item xs={12} sm={6}>
+              <TextField select label="Regime de tributação" value={form.regime_tributacao} onChange={(e) => setField('regime_tributacao', e.target.value)} fullWidth size="small">
+                <MenuItem value=""><em>Não informado</em></MenuItem>
+                {withCurrent(REGIME_OPCOES, form.regime_tributacao).map((s) => (
+                  <MenuItem key={s} value={s}>{s}</MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            {/* No cadastro de novo cliente não se pede o responsável: ele é
+                definido na ficha, em "Responsável pelo fechamento da folha".
+                Na edição o campo continua, para manter o que já está gravado. */}
+            {isEdit && (
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  select
+                  label="Responsável"
+                  value={form.responsavel}
+                  onChange={(e) => setField('responsavel', e.target.value)}
+                  fullWidth
+                  size="small"
+                >
+                  <MenuItem value=""><em>Não informado</em></MenuItem>
+                  {withCurrent(RESPONSAVEL_FOLHA_OPCOES, form.responsavel).map((s) => (
+                    <MenuItem key={s} value={s}>{s}</MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+            )}
+            <Grid item xs={12} sm={6}>
+              <TextField select label="Situação" value={form.situacao} onChange={(e) => setField('situacao', e.target.value)} fullWidth size="small">
+                {withCurrent(SITUACOES, form.situacao).map((s) => (
+                  <MenuItem key={s} value={s}>
+                    {s}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <CampoData label="Data da situação" value={form.data_evento_situacao} onChange={(v) => setField('data_evento_situacao', v)} fullWidth size="small" />
+            </Grid>
           </Grid>
-          <Grid item xs={12} sm={6}>
-            <CampoData label="Data da situação" value={form.data_evento_situacao} onChange={(v) => setField('data_evento_situacao', v)} fullWidth size="small" />
-          </Grid>
-        </Grid>
-      </SectionCard>
+        </SectionCard>
+      </AreaEdicao>
 
       <Stack direction="row" spacing={2} justifyContent="flex-end">
         <Button component={RouterLink} to="/informacoes-gerais">
           Cancelar
         </Button>
-        <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={saving}>
-          {saving ? 'Salvando...' : 'Salvar'}
-        </Button>
+        {podeEditar && (
+          <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={saving}>
+            {saving ? 'Salvando...' : 'Salvar'}
+          </Button>
+        )}
       </Stack>
     </Box>
   );

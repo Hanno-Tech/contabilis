@@ -21,10 +21,12 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchFiltros, listClientes } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
 import { EmptyState, Mono, SituacaoChip, formatDate } from '../components/ui';
 
 export function InformacoesGeraisListPage() {
   const navigate = useNavigate();
+  const { pode } = useAuth();
   const [q, setQ] = useState('');
   const [situacao, setSituacao] = useState('');
   const [responsavel, setResponsavel] = useState('');
@@ -56,9 +58,11 @@ export function InformacoesGeraisListPage() {
             {clientes ? `${clientes.length} cliente(s)` : 'Carregando...'}
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/informacoes-gerais/novo')}>
-          Novo cliente
-        </Button>
+        {pode('clientes', 'editar') && (
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/informacoes-gerais/novo')}>
+            Novo cliente
+          </Button>
+        )}
       </Stack>
 
       <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { asyncHandler, Conflict, NotFound } from '../../lib/errors.js';
 import { requireAuth } from '../../middleware/auth.js';
+import { exigirAlgumSetor, exigirSetorBody, exigirSetorDoRegistro, exigirSetorQuery } from '../../middleware/permissao.js';
 import { validateBody } from '../../middleware/validate.js';
 import { setorDaQuery } from '../../lib/setor.js';
 import { listSelectableUsers } from '../auth/usuarios.repository.js';
@@ -19,6 +20,7 @@ eventosRouter.use(requireAuth);
 // Opções para selects/filtros (antes de '/:id')
 eventosRouter.get(
   '/opcoes',
+  exigirAlgumSetor('eventos'),
   asyncHandler(async (_req, res) => {
     res.json({ usuarios: await listSelectableUsers(), situacoes: [...SITUACOES_EVENTO] });
   }),
@@ -27,6 +29,7 @@ eventosRouter.get(
 // Listar com busca e filtros
 eventosRouter.get(
   '/',
+  exigirSetorQuery('eventos', 'ver'),
   asyncHandler(async (req, res) => {
     const { setor, q, cliente_id, situacao, comp_de, comp_ate } = req.query;
     res.json(
@@ -44,6 +47,7 @@ eventosRouter.get(
 
 eventosRouter.get(
   '/:id',
+  exigirSetorDoRegistro('eventos', 'ver', 'Evento não encontrado'),
   asyncHandler(async (req, res) => {
     const evento = await repo.getEvento(req.params.id);
     if (!evento) throw NotFound('Evento não encontrado');
@@ -55,6 +59,7 @@ eventosRouter.get(
 eventosRouter.post(
   '/',
   validateBody(eventoInputSchema),
+  exigirSetorBody('eventos', 'editar'),
   asyncHandler(async (req, res) => {
     const id = await repo.createEvento(req.body, { id: req.user!.id, nome: req.user!.name });
     const evento = await repo.getEvento(id);
@@ -66,6 +71,7 @@ eventosRouter.post(
 // Editar / alterar situação (locking otimista)
 eventosRouter.put(
   '/:id',
+  exigirSetorDoRegistro('eventos', 'editar', 'Evento não encontrado'),
   validateBody(eventoUpdateSchema),
   asyncHandler(async (req, res) => {
     const { version, ...input } = req.body as EventoUpdate;
@@ -84,6 +90,7 @@ eventosRouter.put(
 // Excluir
 eventosRouter.delete(
   '/:id',
+  exigirSetorDoRegistro('eventos', 'excluir', 'Evento não encontrado'),
   asyncHandler(async (req, res) => {
     const before = await repo.getEvento(req.params.id);
     if (!before) throw NotFound('Evento não encontrado');

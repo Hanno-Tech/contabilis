@@ -1,6 +1,7 @@
-import { sql, type ExpressionBuilder } from 'kysely';
+import { sql } from 'kysely';
 import { db } from '../../db/index.js';
-import type { Database } from '../../db/types.js';
+import { alteracoesVisiveis } from '../audit/audit.repository.js';
+import { pode, type Acesso } from '../permissoes/permissoes.repository.js';
 import { PROCURACAO_ATIVA, TODOS_CAMPOS, camposFaltantes } from '../clientes/ficha.rules.js';
 
 /**
@@ -104,7 +105,7 @@ async function getVencimentos(): Promise<Vencimento[]> {
   return itens.sort((a, b) => a.dias - b.dias);
 }
 
-async function getKpis(vencimentos: Vencimento[]) {
+async function getKpis(vencimentos: Vencimento[] | null) {
   const clientes = await db
     .selectFrom('clientes')
     .select((eb) => [
@@ -119,8 +120,8 @@ async function getKpis(vencimentos: Vencimento[]) {
     clientes_total: n(clientes?.total),
     clientes_ativos: n(clientes?.ativos),
     // Urgência derivada do bloco de vencimentos.
-    vencimentos_vencidos: vencimentos.filter((v) => v.dias < 0).length,
-    vencimentos_30: vencimentos.filter((v) => v.dias >= 0 && v.dias <= 30).length,
+    vencimentos_vencidos: vencimentos && vencimentos.filter((v) => v.dias < 0).length,
+    vencimentos_30: vencimentos && vencimentos.filter((v) => v.dias >= 0 && v.dias <= 30).length,
   };
 }
 
@@ -148,12 +149,10 @@ async function getComposicao() {
 
 /**
  * O dashboard é do setor pessoal: entram as alterações dele e as do cadastro
- * geral do cliente (setor NULL), que interessam aos dois setores.
+ * geral do cliente (setor NULL) — só as dos módulos que o usuário vê.
  */
-const doSetorPessoal = (eb: ExpressionBuilder<Database, 'alteracoes'>) =>
-  eb.or([eb('setor', '=', 'pessoal'), eb('setor', 'is', null)]);
-
-async function getAtividade() {
+async function getAtividade(acesso: Acesso) {
+  const doSetorPessoal = alteracoesVisiveis('pessoal', acesso);
   const desde = async (dias: number) => {
     const corte = new Date(Date.now() - dias * 86_400_000);
     const row = await db
@@ -294,14 +293,17 @@ async function getEventosProximos(): Promise<EventoProximo[]> {
     .sort((a, b) => a.meses - b.meses);
 }
 
-export async function getDashboard() {
-  const vencimentos = await getVencimentos();
+/** Blocos do painel. `null` = o usuário não vê o módulo de onde o bloco sai. */
+export async function getDashboard(acesso: Acesso) {
+  const ficha = pode(acesso, 'pessoal.informacoes', 'ver');
+  const carteira = ficha || pode(acesso, 'clientes', 'ver');
+  const vencimentos = ficha ? await getVencimentos() : null;
   const [kpis, composicao, atividade, incompletos, eventos] = await Promise.all([
-    getKpis(vencimentos),
-    getComposicao(),
-    getAtividade(),
-    getIncompletos(),
-    getEventosProximos(),
+    carteira ? getKpis(vencimentos) : null,
+    carteira ? getComposicao() : null,
+    pode(acesso, 'pessoal.alteracoes', 'ver') ? getAtividade(acesso) : null,
+    ficha ? getIncompletos() : null,
+    pode(acesso, 'pessoal.eventos', 'ver') ? getEventosProximos() : null,
   ]);
   return { kpis, vencimentos, composicao, atividade, incompletos, eventos };
 }

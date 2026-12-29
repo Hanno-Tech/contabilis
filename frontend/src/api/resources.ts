@@ -2,6 +2,10 @@ import { api } from './client';
 import type { Setor, SetorApp } from '../lib/setor';
 import type {
   Alteracao,
+  AlteracaoAcesso,
+  ModuloAdmin,
+  PermissaoModulo,
+  UsuarioAdmin,
   ClienteContabilListItem,
   FichaContabil,
   FiltrosContabil,
@@ -71,6 +75,12 @@ export interface ClienteQuery {
 
 export async function listClientes(params: ClienteQuery) {
   const { data } = await api.get<ClienteListItem[]>('/clientes', { params });
+  return data;
+}
+
+/** Só id, código e nome — para os seletores de cliente. */
+export async function listOpcoesCliente() {
+  const { data } = await api.get<{ id: string; codigo: number; nome: string }[]>('/clientes/opcoes');
   return data;
 }
 
@@ -459,5 +469,34 @@ export async function fetchContabilizacao(clienteId: string, exercicio: number) 
   const { data } = await api.get<Contabilizacao>('/patrimonio/contabilizacao', {
     params: { cliente_id: clienteId, exercicio },
   });
+  return data;
+}
+
+// --------------------------------------------------------------- Administração
+export async function fetchModulosAdmin() {
+  const { data } = await api.get<ModuloAdmin[]>('/admin/modulos');
+  return data;
+}
+
+export async function listUsuariosAdmin() {
+  const { data } = await api.get<UsuarioAdmin[]>('/admin/usuarios');
+  return data;
+}
+
+export async function fetchUsuarioAdmin(id: string) {
+  const { data } = await api.get<UsuarioAdmin>(`/admin/usuarios/${id}`);
+  return data;
+}
+
+export async function salvarAcesso(
+  id: string,
+  payload: { version: number; is_admin: boolean; permissoes: PermissaoModulo[] },
+) {
+  const { data } = await api.put<UsuarioAdmin>(`/admin/usuarios/${id}/acesso`, payload);
+  return data;
+}
+
+export async function listAlteracoesAcesso(usuarioId: string) {
+  const { data } = await api.get<AlteracaoAcesso[]>('/admin/alteracoes', { params: { usuario_id: usuarioId } });
   return data;
 }

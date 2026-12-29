@@ -16,7 +16,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { apiErrorMessage, isConflict } from '../api/client';
-import { createImovel, deleteImovel, fetchImovel, listClientes, updateImovel } from '../api/resources';
+import { createImovel, deleteImovel, fetchImovel, listOpcoesCliente, updateImovel } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
+import { AreaEdicao } from '../auth/permissao';
 import { campoEditavel } from '../components/CampoEditavel';
 import { SectionCard } from '../components/ui';
 import { ValorVenalCard } from '../components/ValorVenalCard';
@@ -29,6 +31,8 @@ export function ImovelFormPage({ mode }: { mode: 'create' | 'edit' }) {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { pode } = useAuth();
+  const podeEditar = pode('patrimonio.imoveis', 'editar');
   const isEdit = mode === 'edit';
 
   const [clienteId, setClienteId] = useState(searchParams.get('cliente') ?? '');
@@ -39,7 +43,7 @@ export function ImovelFormPage({ mode }: { mode: 'create' | 'edit' }) {
   const [conflict, setConflict] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const { data: clientes } = useQuery({ queryKey: ['clientes', 'todos'], queryFn: () => listClientes({}) });
+  const { data: clientes } = useQuery({ queryKey: ['clientes', 'opcoes'], queryFn: listOpcoesCliente });
   const { data: imovel, isLoading } = useQuery({
     queryKey: ['imovel', id],
     queryFn: () => fetchImovel(id),
@@ -118,8 +122,8 @@ export function ImovelFormPage({ mode }: { mode: 'create' | 'edit' }) {
         Voltar
       </Button>
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
-        <Typography variant="h5">{isEdit ? 'Editar imóvel' : 'Novo imóvel'}</Typography>
-        {isEdit && (
+        <Typography variant="h5">{isEdit ? (podeEditar ? 'Editar imóvel' : 'Imóvel') : 'Novo imóvel'}</Typography>
+        {isEdit && pode('patrimonio.imoveis', 'excluir') && (
           <Button color="error" startIcon={<DeleteOutlineIcon />} onClick={handleDelete}>
             Excluir
           </Button>
@@ -133,31 +137,33 @@ export function ImovelFormPage({ mode }: { mode: 'create' | 'edit' }) {
         </Alert>
       )}
 
-      <SectionCard title="Cliente">
-        <Grid container spacing={2}>
-          <Grid item xs={12} md={8}>
-            <TextField select label="Cliente" value={clienteId} onChange={(e) => setClienteId(e.target.value)} required fullWidth size="small">
-              {(clientes ?? []).map((c) => (
-                <MenuItem key={c.id} value={c.id}>
-                  {c.codigo} — {c.nome}
-                </MenuItem>
-              ))}
-            </TextField>
+      <AreaEdicao podeEditar={podeEditar}>
+        <SectionCard title="Cliente">
+          <Grid container spacing={2}>
+            <Grid item xs={12} md={8}>
+              <TextField select label="Cliente" value={clienteId} onChange={(e) => setClienteId(e.target.value)} required fullWidth size="small">
+                {(clientes ?? []).map((c) => (
+                  <MenuItem key={c.id} value={c.id}>
+                    {c.codigo} — {c.nome}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid item xs={12} md={4}>
+              <TextField
+                label="Número de ordem"
+                type="number"
+                value={numero}
+                onChange={(e) => setNumero(e.target.value)}
+                fullWidth
+                size="small"
+                inputProps={{ min: 1, step: 1 }}
+                helperText={isEdit ? undefined : 'Em branco: próximo número do cliente'}
+              />
+            </Grid>
           </Grid>
-          <Grid item xs={12} md={4}>
-            <TextField
-              label="Número de ordem"
-              type="number"
-              value={numero}
-              onChange={(e) => setNumero(e.target.value)}
-              fullWidth
-              size="small"
-              inputProps={{ min: 1, step: 1 }}
-              helperText={isEdit ? undefined : 'Em branco: próximo número do cliente'}
-            />
-          </Grid>
-        </Grid>
-      </SectionCard>
+        </SectionCard>
+      </AreaEdicao>
 
       {isEdit ? (
         <ValorVenalCard imovelId={id} rural={form.tipo === 'Rural'} />
@@ -167,26 +173,31 @@ export function ImovelFormPage({ mode }: { mode: 'create' | 'edit' }) {
         </Alert>
       )}
 
-      {QUADROS_IMOVEL.map((q) => (
-        <SectionCard key={q.title} title={q.title}>
-          {q.nota && (
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
-              {q.nota}
-            </Typography>
-          )}
-          <Grid container spacing={2}>
-            {q.fields.map((f) => campoEditavel(f, form, setField, q.perguntas))}
-          </Grid>
-        </SectionCard>
-      ))}
+      {/* O valor venal, acima, tem os próprios botões; por isso são duas áreas. */}
+      <AreaEdicao podeEditar={podeEditar} semAviso>
+        {QUADROS_IMOVEL.map((q) => (
+          <SectionCard key={q.title} title={q.title}>
+            {q.nota && (
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
+                {q.nota}
+              </Typography>
+            )}
+            <Grid container spacing={2}>
+              {q.fields.map((f) => campoEditavel(f, form, setField, q.perguntas))}
+            </Grid>
+          </SectionCard>
+        ))}
+      </AreaEdicao>
 
       <Stack direction="row" spacing={2} justifyContent="flex-end">
         <Button component={RouterLink} to="/patrimonio/imoveis">
           Cancelar
         </Button>
-        <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={saving}>
-          {saving ? 'Salvando...' : 'Salvar'}
-        </Button>
+        {podeEditar && (
+          <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={saving}>
+            {saving ? 'Salvando...' : 'Salvar'}
+          </Button>
+        )}
       </Stack>
     </Box>
   );

@@ -77,6 +77,13 @@ DATABASE_URL='postgresql://...neon.tech/contabilis?sslmode=require' npm run seed
 Anote as senhas geradas — elas aparecem **uma única vez**. Cada pessoa troca a
 sua no primeiro acesso, pelo ícone de cadeado no rodapé do menu lateral.
 
+Em seguida defina o administrador, que libera os módulos de cada pessoa pela
+tela **Usuários e permissões**:
+
+```bash
+DATABASE_URL='postgresql://...neon.tech/contabilis?sslmode=require' npm run admin:promover -- <usuario>
+```
+
 > **Não rode `npm run seed`** contra o Neon: ele carrega os dois clientes de
 > exemplo das planilhas de demonstração. Os dados reais entram pelo importador
 > da planilha, abaixo.
@@ -163,12 +170,18 @@ para a connection string errada.
 - **Domínio próprio**: Vercel → Settings → Domains. Não exige mudança no código.
 - **Novo usuário / revogar acesso**: edite `backend/usuarios.json` e rode
   `npm run seed:usuarios` com o `DATABASE_URL` do Neon. Marcar `"ativo": false`
-  derruba a sessão da pessoa na hora, mesmo com token válido.
-- **Backup**: o Neon mantém *point-in-time restore* no plano gratuito (7 dias).
-  Para um dump manual:
+  derruba a sessão da pessoa na hora, mesmo com token válido. Usuário novo começa
+  sem acesso: um administrador libera os módulos na tela.
+- **Backup**: o Neon mantém *point-in-time restore* no plano gratuito, mas só
+  das **últimas 6 horas**. Faça dumps com regularidade e antes de cada migration:
   `pg_dump 'postgresql://...neon.tech/contabilis?sslmode=require' > backup.sql`
 - **Novas migrations**: rode `npm run db:migrate` contra o Neon **antes** de
   fazer o deploy do código que depende delas.
+- **Publicar as permissões** (migration `1700000000019`), nesta ordem: dump do
+  banco → `db:migrate` → `admin:promover` para dois administradores → deploy. A
+  migration dá a quem já é usuário tudo o que ele tinha, e o código antigo
+  continua funcionando com o banco novo. Quem for criado entre a migration e o
+  deploy começa sem acesso; libere na tela.
 
 ## Desenvolvimento local continua igual
 

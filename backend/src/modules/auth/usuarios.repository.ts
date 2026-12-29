@@ -53,17 +53,6 @@ export async function listSelectableUsers(): Promise<Array<{ id: string; nome: s
     .execute();
 }
 
-/** Confirma que o usuário do JWT ainda existe e está ativo (revogação de acesso). */
-export async function isActive(id: string): Promise<boolean> {
-  const row = await db
-    .selectFrom('usuarios')
-    .select('id')
-    .where('id', '=', id)
-    .where('ativo', '=', true)
-    .executeTakeFirst();
-  return Boolean(row);
-}
-
 export async function marcarAcesso(id: string): Promise<void> {
   await db.updateTable('usuarios').set({ ultimo_acesso: new Date() }).where('id', '=', id).execute();
 }

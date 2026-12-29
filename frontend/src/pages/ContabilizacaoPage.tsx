@@ -21,7 +21,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { apiErrorMessage } from '../api/client';
-import { fetchContabilizacao, listClientes } from '../api/resources';
+import { fetchContabilizacao, listOpcoesCliente } from '../api/resources';
 import { SectionCard } from '../components/ui';
 import { isoParaBr } from '../lib/datas';
 import { moeda } from '../lib/formatos';
@@ -34,7 +34,7 @@ export function ContabilizacaoPage() {
   const [ano, setAno] = useState(String(new Date().getFullYear()));
   const exercicio = Number(ano);
 
-  const { data: clientes } = useQuery({ queryKey: ['clientes', 'todos'], queryFn: () => listClientes({}) });
+  const { data: clientes } = useQuery({ queryKey: ['clientes', 'opcoes'], queryFn: listOpcoesCliente });
   const { data, error, isFetching } = useQuery({
     queryKey: ['contabilizacao', clienteId, exercicio],
     queryFn: () => fetchContabilizacao(clienteId, exercicio),

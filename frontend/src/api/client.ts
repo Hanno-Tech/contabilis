@@ -26,6 +26,9 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+/** Disparado quando a API recusa por falta de permissão: o acesso pode ter mudado. */
+export const EVENTO_SEM_PERMISSAO = 'contabilis:sem-permissao';
+
 // Sessão expirada (RF-03) -> limpa e manda para o login.
 api.interceptors.response.use(
   (res) => res,
@@ -34,6 +37,7 @@ api.interceptors.response.use(
       tokenStore.clear();
       if (window.location.pathname !== '/login') window.location.assign('/login');
     }
+    if (error.response?.status === 403) window.dispatchEvent(new Event(EVENTO_SEM_PERMISSAO));
     return Promise.reject(error);
   },
 );
@@ -49,13 +53,11 @@ export function apiErrorMessage(error: unknown, fallback = 'Ocorreu um erro.'): 
 /**
  * Conflito de edição concorrente (locking otimista — RNF-01).
  *
- * Checa o `code`, não só o status: violação de unicidade (código de cliente
- * repetido, por exemplo) também responde 409, e olhar só o status fazia a tela
- * dizer "alterado por outro usuário" para um problema que não é esse. Nesse
- * caso a mensagem do servidor, que descreve o problema real, é que deve
- * aparecer.
+ * Checa o `code`, não só o status: outros problemas também respondem 409
+ * (código de cliente repetido, registro em uso), e neles é a mensagem do
+ * servidor que deve aparecer, não "alterado por outro usuário".
  */
 export const isConflict = (error: unknown): boolean =>
   axios.isAxiosError(error) &&
   error.response?.status === 409 &&
-  error.response?.data?.error?.code !== 'UNIQUE_VIOLATION';
+  error.response?.data?.error?.code === 'CONFLICT';

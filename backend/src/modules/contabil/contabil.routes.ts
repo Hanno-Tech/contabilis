@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { asyncHandler, Conflict, NotFound } from '../../lib/errors.js';
 import { requireAuth } from '../../middleware/auth.js';
+import { exigir } from '../../middleware/permissao.js';
 import { validateBody } from '../../middleware/validate.js';
 import { contabilUpdateSchema, type ContabilUpdate } from './contabil.schema.js';
 import * as repo from './contabil.repository.js';
@@ -14,6 +15,7 @@ const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
 
 contabilRouter.get(
   '/clientes/filtros',
+  exigir('contabil.informacoes', 'ver'),
   asyncHandler(async (_req, res) => {
     res.json(await repo.listFiltrosContabil());
   }),
@@ -21,6 +23,7 @@ contabilRouter.get(
 
 contabilRouter.get(
   '/clientes',
+  exigir('contabil.informacoes', 'ver'),
   asyncHandler(async (req, res) => {
     const { q, situacao, responsavel, prioridade, grupo, regime } = req.query;
     res.json(
@@ -38,6 +41,7 @@ contabilRouter.get(
 
 contabilRouter.get(
   '/clientes/:id',
+  exigir('contabil.informacoes', 'ver'),
   asyncHandler(async (req, res) => {
     const ficha = await repo.getFichaContabil(req.params.id);
     if (!ficha) throw NotFound('Cliente não encontrado');
@@ -48,6 +52,7 @@ contabilRouter.get(
 // Editar a ficha contábil (locking otimista — RNF-01)
 contabilRouter.put(
   '/clientes/:id',
+  exigir('contabil.informacoes', 'editar'),
   validateBody(contabilUpdateSchema),
   asyncHandler(async (req, res) => {
     const { version, ...input } = req.body as ContabilUpdate;

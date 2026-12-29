@@ -22,7 +22,8 @@ import { alpha } from '@mui/material/styles';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { fetchEventoOpcoes, listClientes, listEventos } from '../api/resources';
+import { fetchEventoOpcoes, listOpcoesCliente, listEventos } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
 import { EmptyState, Mono, formatCompetencia } from '../components/ui';
 import { rota, type Setor } from '../lib/setor';
 import { CampoData } from '../components/CampoData';
@@ -57,6 +58,7 @@ export function EventoStatusChip({ situacao }: { situacao: string }) {
 
 export function EventosListPage({ setor = 'pessoal' }: { setor?: Setor }) {
   const navigate = useNavigate();
+  const { pode } = useAuth();
   const [q, setQ] = useState('');
   const [clienteId, setClienteId] = useState('');
   const [situacao, setSituacao] = useState('');
@@ -64,7 +66,7 @@ export function EventosListPage({ setor = 'pessoal' }: { setor?: Setor }) {
   const [compAte, setCompAte] = useState('');
 
   const { data: opcoes } = useQuery({ queryKey: ['evento-opcoes'], queryFn: fetchEventoOpcoes });
-  const { data: clientes } = useQuery({ queryKey: ['clientes', 'todos'], queryFn: () => listClientes({}) });
+  const { data: clientes } = useQuery({ queryKey: ['clientes', 'opcoes'], queryFn: listOpcoesCliente });
 
   const { data: eventos, isFetching } = useQuery({
     queryKey: ['eventos', setor, { q, clienteId, situacao, compDe, compAte }],
@@ -92,9 +94,11 @@ export function EventosListPage({ setor = 'pessoal' }: { setor?: Setor }) {
             {eventos ? `${eventos.length} evento(s)` : 'Carregando...'}
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate(rota(setor, '/eventos-futuros/novo'))}>
-          Novo evento
-        </Button>
+        {pode(`${setor}.eventos`, 'editar') && (
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate(rota(setor, '/eventos-futuros/novo'))}>
+            Novo evento
+          </Button>
+        )}
       </Stack>
 
       <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>

@@ -99,6 +99,11 @@ export async function listFiltros() {
 }
 
 /** Clientes do cliente (para a tela "Clientes"). */
+/** Mínimo para os seletores de cliente. */
+export async function listOpcoes() {
+  return db.selectFrom('clientes').select(['id', 'codigo', 'nome']).orderBy('nome').execute();
+}
+
 export async function getCliente(id: string) {
   return db
     .selectFrom('clientes')

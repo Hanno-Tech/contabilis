@@ -19,9 +19,11 @@ import {
   createEvento,
   fetchEvento,
   fetchEventoOpcoes,
-  listClientes,
+  listOpcoesCliente,
   updateEvento,
 } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
+import { AreaEdicao } from '../auth/permissao';
 import { ReadField, SectionCard } from '../components/ui';
 import { rota, type Setor } from '../lib/setor';
 import { CampoData } from '../components/CampoData';
@@ -48,6 +50,8 @@ export function EventoFormPage({
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { pode } = useAuth();
+  const podeEditar = pode(`${setor}.eventos`, 'editar');
   const isEdit = mode === 'edit';
 
   const [form, setForm] = useState<FormState>({
@@ -63,7 +67,7 @@ export function EventoFormPage({
   const [saving, setSaving] = useState(false);
 
   const { data: opcoes } = useQuery({ queryKey: ['evento-opcoes'], queryFn: fetchEventoOpcoes });
-  const { data: clientes } = useQuery({ queryKey: ['clientes', 'todos'], queryFn: () => listClientes({}) });
+  const { data: clientes } = useQuery({ queryKey: ['clientes', 'opcoes'], queryFn: listOpcoesCliente });
   const { data: evento, isLoading } = useQuery({
     queryKey: ['evento', id],
     queryFn: () => fetchEvento(id),
@@ -135,7 +139,7 @@ export function EventoFormPage({
         Voltar
       </Button>
       <Typography variant="h5" sx={{ mb: 3 }}>
-        {isEdit ? 'Editar evento futuro' : 'Novo evento futuro'}
+        {isEdit ? (podeEditar ? 'Editar evento futuro' : 'Evento futuro') : 'Novo evento futuro'}
       </Typography>
 
       {error && (
@@ -149,89 +153,93 @@ export function EventoFormPage({
         </Alert>
       )}
 
-      <SectionCard title="Evento futuro">
-        <Grid container spacing={2}>
-          <Grid item xs={12} md={8}>
-            <TextField
-              select
-              label="Cliente"
-              value={form.cliente_id}
-              onChange={(e) => setField('cliente_id', e.target.value)}
-              required
-              fullWidth
-              size="small"
-            >
-              {clientes?.map((c) => (
-                <MenuItem key={c.id} value={c.id}>
-                  {c.nome}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Grid>
-          <Grid item xs={12} md={4}>
-            <CampoData
-              mes
-              label="Competência de lançamento"
-              value={form.competencia}
-              onChange={(v) => setField('competencia', v)}
-              required
-              fullWidth
-              size="small"
-            />
-          </Grid>
-          {/* Colaborador é coisa da folha — o evento contábil se descreve pela descrição. */}
-          {setor === 'pessoal' && (
-            <Grid item xs={12} md={6}>
+      <AreaEdicao podeEditar={podeEditar}>
+        <SectionCard title="Evento futuro">
+          <Grid container spacing={2}>
+            <Grid item xs={12} md={8}>
               <TextField
-                label="Nome do colaborador"
-                value={form.colaborador_nome}
-                onChange={(e) => setField('colaborador_nome', e.target.value)}
+                select
+                label="Cliente"
+                value={form.cliente_id}
+                onChange={(e) => setField('cliente_id', e.target.value)}
+                required
+                fullWidth
+                size="small"
+              >
+                {clientes?.map((c) => (
+                  <MenuItem key={c.id} value={c.id}>
+                    {c.nome}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid item xs={12} md={4}>
+              <CampoData
+                mes
+                label="Competência de lançamento"
+                value={form.competencia}
+                onChange={(v) => setField('competencia', v)}
+                required
                 fullWidth
                 size="small"
               />
             </Grid>
-          )}
-          <Grid item xs={12} md={6}>
-            <TextField
-              select
-              label="Situação"
-              value={form.situacao}
-              onChange={(e) => setField('situacao', e.target.value)}
-              fullWidth
-              size="small"
-            >
-              {(opcoes?.situacoes ?? ['A lançar', 'Lançado', 'Cancelado']).map((s) => (
-                <MenuItem key={s} value={s}>
-                  {s}
-                </MenuItem>
-              ))}
-            </TextField>
+            {/* Colaborador é coisa da folha — o evento contábil se descreve pela descrição. */}
+            {setor === 'pessoal' && (
+              <Grid item xs={12} md={6}>
+                <TextField
+                  label="Nome do colaborador"
+                  value={form.colaborador_nome}
+                  onChange={(e) => setField('colaborador_nome', e.target.value)}
+                  fullWidth
+                  size="small"
+                />
+              </Grid>
+            )}
+            <Grid item xs={12} md={6}>
+              <TextField
+                select
+                label="Situação"
+                value={form.situacao}
+                onChange={(e) => setField('situacao', e.target.value)}
+                fullWidth
+                size="small"
+              >
+                {(opcoes?.situacoes ?? ['A lançar', 'Lançado', 'Cancelado']).map((s) => (
+                  <MenuItem key={s} value={s}>
+                    {s}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                label="Descrição do lançamento"
+                value={form.descricao}
+                onChange={(e) => setField('descricao', e.target.value)}
+                fullWidth
+                size="small"
+                multiline
+                minRows={2}
+                helperText="Ex.: alteração de salário, mudança de função."
+              />
+            </Grid>
+            {isEdit && evento && (
+              <ReadField label="Lançado por" value={evento.usuario_nome ?? '—'} />
+            )}
           </Grid>
-          <Grid item xs={12}>
-            <TextField
-              label="Descrição do lançamento"
-              value={form.descricao}
-              onChange={(e) => setField('descricao', e.target.value)}
-              fullWidth
-              size="small"
-              multiline
-              minRows={2}
-              helperText="Ex.: alteração de salário, mudança de função."
-            />
-          </Grid>
-          {isEdit && evento && (
-            <ReadField label="Lançado por" value={evento.usuario_nome ?? '—'} />
-          )}
-        </Grid>
-      </SectionCard>
+        </SectionCard>
+      </AreaEdicao>
 
       <Stack direction="row" spacing={2} justifyContent="flex-end">
         <Button component={RouterLink} to={rota(setor, '/eventos-futuros')}>
           Cancelar
         </Button>
-        <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={saving}>
-          {saving ? 'Salvando...' : 'Salvar'}
-        </Button>
+        {podeEditar && (
+          <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={saving}>
+            {saving ? 'Salvando...' : 'Salvar'}
+          </Button>
+        )}
       </Stack>
     </Box>
   );

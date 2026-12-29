@@ -19,9 +19,11 @@ import {
   createPendencia,
   fetchPendencia,
   fetchPendenciaOpcoes,
-  listClientes,
+  listOpcoesCliente,
   updatePendencia,
 } from '../api/resources';
+import { useAuth } from '../auth/AuthContext';
+import { AreaEdicao } from '../auth/permissao';
 import { ReadField, SectionCard, formatDate } from '../components/ui';
 import { rota, type Setor } from '../lib/setor';
 
@@ -42,6 +44,8 @@ export function PendenciaFormPage({
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { pode } = useAuth();
+  const podeEditar = pode(`${setor}.pendencias`, 'editar');
   const isEdit = mode === 'edit';
 
   const [form, setForm] = useState<FormState>({
@@ -56,7 +60,7 @@ export function PendenciaFormPage({
   const [saving, setSaving] = useState(false);
 
   const { data: opcoes } = useQuery({ queryKey: ['pendencia-opcoes'], queryFn: fetchPendenciaOpcoes });
-  const { data: clientes } = useQuery({ queryKey: ['clientes', 'todos'], queryFn: () => listClientes({}) });
+  const { data: clientes } = useQuery({ queryKey: ['clientes', 'opcoes'], queryFn: listOpcoesCliente });
   const { data: pendencia, isLoading } = useQuery({
     queryKey: ['pendencia', id],
     queryFn: () => fetchPendencia(id),
@@ -128,7 +132,7 @@ export function PendenciaFormPage({
         Voltar
       </Button>
       <Typography variant="h5" sx={{ mb: 3 }}>
-        {isEdit ? 'Editar pendência' : 'Nova pendência'}
+        {isEdit ? (podeEditar ? 'Editar pendência' : 'Pendência') : 'Nova pendência'}
       </Typography>
 
       {error && (
@@ -142,89 +146,93 @@ export function PendenciaFormPage({
         </Alert>
       )}
 
-      <SectionCard title="Pendência">
-        <Grid container spacing={2}>
-          <Grid item xs={12} md={8}>
-            <TextField
-              select
-              label="Cliente"
-              value={form.cliente_id}
-              onChange={(e) => setField('cliente_id', e.target.value)}
-              required
-              fullWidth
-              size="small"
-            >
-              {clientes?.map((c) => (
-                <MenuItem key={c.id} value={c.id}>
-                  {c.nome}
-                </MenuItem>
-              ))}
-            </TextField>
+      <AreaEdicao podeEditar={podeEditar}>
+        <SectionCard title="Pendência">
+          <Grid container spacing={2}>
+            <Grid item xs={12} md={8}>
+              <TextField
+                select
+                label="Cliente"
+                value={form.cliente_id}
+                onChange={(e) => setField('cliente_id', e.target.value)}
+                required
+                fullWidth
+                size="small"
+              >
+                {clientes?.map((c) => (
+                  <MenuItem key={c.id} value={c.id}>
+                    {c.nome}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            {isEdit && pendencia && (
+              <>
+                <ReadField label="Data do cadastro" value={formatDate(pendencia.data)} />
+                <ReadField label="Cadastrada por" value={pendencia.usuario_cadastro_nome ?? '—'} />
+              </>
+            )}
+            <Grid item xs={12}>
+              <TextField
+                label="Descrição da pendência"
+                value={form.descricao}
+                onChange={(e) => setField('descricao', e.target.value)}
+                required
+                fullWidth
+                size="small"
+                multiline
+                minRows={3}
+                helperText={
+                  isEdit ? undefined : 'A data será gravada automaticamente com o dia de hoje.'
+                }
+              />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField
+                select
+                label="Situação"
+                value={form.situacao}
+                onChange={(e) => setField('situacao', e.target.value)}
+                fullWidth
+                size="small"
+              >
+                {(opcoes?.situacoes ?? ['Aberta', 'Desconsiderada', 'Resolvida']).map((s) => (
+                  <MenuItem key={s} value={s}>
+                    {s}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField
+                select
+                label="Usuário que vai solucionar"
+                value={form.usuario_solucao_id}
+                onChange={(e) => setField('usuario_solucao_id', e.target.value)}
+                fullWidth
+                size="small"
+              >
+                <MenuItem value="">Ninguém</MenuItem>
+                {opcoes?.usuarios.map((u) => (
+                  <MenuItem key={u.id} value={u.id}>
+                    {u.nome}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
           </Grid>
-          {isEdit && pendencia && (
-            <>
-              <ReadField label="Data do cadastro" value={formatDate(pendencia.data)} />
-              <ReadField label="Cadastrada por" value={pendencia.usuario_cadastro_nome ?? '—'} />
-            </>
-          )}
-          <Grid item xs={12}>
-            <TextField
-              label="Descrição da pendência"
-              value={form.descricao}
-              onChange={(e) => setField('descricao', e.target.value)}
-              required
-              fullWidth
-              size="small"
-              multiline
-              minRows={3}
-              helperText={
-                isEdit ? undefined : 'A data será gravada automaticamente com o dia de hoje.'
-              }
-            />
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <TextField
-              select
-              label="Situação"
-              value={form.situacao}
-              onChange={(e) => setField('situacao', e.target.value)}
-              fullWidth
-              size="small"
-            >
-              {(opcoes?.situacoes ?? ['Aberta', 'Desconsiderada', 'Resolvida']).map((s) => (
-                <MenuItem key={s} value={s}>
-                  {s}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <TextField
-              select
-              label="Usuário que vai solucionar"
-              value={form.usuario_solucao_id}
-              onChange={(e) => setField('usuario_solucao_id', e.target.value)}
-              fullWidth
-              size="small"
-            >
-              <MenuItem value="">Ninguém</MenuItem>
-              {opcoes?.usuarios.map((u) => (
-                <MenuItem key={u.id} value={u.id}>
-                  {u.nome}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Grid>
-        </Grid>
-      </SectionCard>
+        </SectionCard>
+      </AreaEdicao>
 
       <Stack direction="row" spacing={2} justifyContent="flex-end">
         <Button component={RouterLink} to={rota(setor, '/pendencias')}>
           Cancelar
         </Button>
-        <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={saving}>
-          {saving ? 'Salvando...' : 'Salvar'}
-        </Button>
+        {podeEditar && (
+          <Button type="submit" variant="contained" startIcon={<SaveIcon />} disabled={saving}>
+            {saving ? 'Salvando...' : 'Salvar'}
+          </Button>
+        )}
       </Stack>
     </Box>
   );

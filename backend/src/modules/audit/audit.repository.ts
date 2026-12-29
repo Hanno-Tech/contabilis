@@ -1,5 +1,10 @@
+import type { ExpressionBuilder } from 'kysely';
 import { db } from '../../db/index.js';
-import type { FieldChange, Setor, SetorApp } from '../../db/types.js';
+import { logErro } from '../../lib/log.js';
+import type { Acesso } from '../permissoes/permissoes.repository.js';
+import { pode } from '../permissoes/permissoes.repository.js';
+import type { Modulo } from '../permissoes/catalogo.js';
+import type { Database, FieldChange, Setor, SetorApp } from '../../db/types.js';
 import { CAMPOS_EMPRESA } from '../patrimonio/patrimonio.schema.js';
 import type { Exercicio } from '../patrimonio/exercicios.repository.js';
 import type { SessionUser } from '../../lib/jwt.js';
@@ -65,7 +70,7 @@ export async function writeAudit(args: WriteArgs): Promise<void> {
       })
       .execute();
   } catch (err) {
-    console.error('[auditoria] falha ao registrar evento', err);
+    logErro('[auditoria] falha ao registrar evento', err);
   }
 }
 
@@ -404,9 +409,41 @@ export async function registrarIndice(
 
 // ---------------------------------------------------------------------- Listar
 
+/** De que módulo é cada evento da trilha: só o vê quem vê o módulo. */
+const ORIGENS: Array<{ entidade: Entidade; setor: SetorApp | null; modulo: Modulo }> = [
+  { entidade: 'cliente', setor: null, modulo: 'clientes' },
+  { entidade: 'cliente', setor: 'pessoal', modulo: 'pessoal.informacoes' },
+  { entidade: 'cliente', setor: 'contabil', modulo: 'contabil.informacoes' },
+  { entidade: 'cliente', setor: 'patrimonio', modulo: 'patrimonio.informacoes' },
+  { entidade: 'ocorrencia', setor: 'pessoal', modulo: 'pessoal.ocorrencias' },
+  { entidade: 'ocorrencia', setor: 'contabil', modulo: 'contabil.ocorrencias' },
+  { entidade: 'pendencia', setor: 'pessoal', modulo: 'pessoal.pendencias' },
+  { entidade: 'pendencia', setor: 'contabil', modulo: 'contabil.pendencias' },
+  { entidade: 'evento', setor: 'pessoal', modulo: 'pessoal.eventos' },
+  { entidade: 'evento', setor: 'contabil', modulo: 'contabil.eventos' },
+  { entidade: 'imovel', setor: 'patrimonio', modulo: 'patrimonio.imoveis' },
+  { entidade: 'indice', setor: 'patrimonio', modulo: 'patrimonio.indices' },
+];
+
+/** Condição SQL: eventos do setor (e do cadastro geral) que este acesso pode ver. */
+export const alteracoesVisiveis =
+  (setor: SetorApp, acesso: Acesso) => (eb: ExpressionBuilder<Database, 'alteracoes'>) => {
+    const doSetor = eb.or([eb('setor', '=', setor), eb('setor', 'is', null)]);
+    if (acesso.isAdmin) return doSetor;
+    return eb.or(
+      ORIGENS.filter((o) => (o.setor === setor || o.setor === null) && pode(acesso, o.modulo, 'ver')).map((o) =>
+        eb.and([
+          eb('entidade', '=', o.entidade),
+          o.setor === null ? eb('setor', 'is', null) : eb('setor', '=', o.setor),
+        ]),
+      ),
+    );
+  };
+
 export interface AlteracaoFilters {
   /** Registros do setor e os do cadastro geral (setor NULL). */
   setor: SetorApp;
+  acesso: Acesso;
   entidade?: Entidade;
   entidade_id?: string;
   q?: string;
@@ -428,7 +465,7 @@ export async function listAlteracoes(filters: AlteracaoFilters) {
       'setor',
       'created_at',
     ])
-    .where((eb) => eb.or([eb('setor', '=', filters.setor), eb('setor', 'is', null)]));
+    .where(alteracoesVisiveis(filters.setor, filters.acesso));
 
   if (filters.entidade) query = query.where('entidade', '=', filters.entidade);
   if (filters.entidade_id) query = query.where('entidade_id', '=', filters.entidade_id);
