@@ -84,7 +84,6 @@ export type CampoContabilKey = (typeof CAMPOS_CONTABIL)[number]['key'];
 const DESCR = 'Descrição detalhada do imóvel';
 const VAL = 'Valores';
 const INTEG = 'Processo de integralização';
-const IPTU = 'Informações para o cálculo anual do IPTU';
 const CONT = 'Informações contábeis';
 
 /** Planilha "Controle de imóveis" (FRSoc-019), sem o número de ordem e o cliente. */
@@ -113,8 +112,6 @@ export const CAMPOS_IMOVEL = [
   { key: 'integralizacao_concluida', label: 'Integralização concluída?', grupo: INTEG },
   { key: 'titularidade_prefeitura', label: 'Alteração de titularidade realizada na prefeitura?', grupo: INTEG },
   { key: 'transferencia_finalizada', label: 'Processo de transferência para a holding totalmente finalizado?', grupo: INTEG },
-
-  { key: 'dados_aliquota', label: 'Dados para achar a alíquota', grupo: IPTU },
 
   { key: 'valor_aquisicao', label: 'Valor de aquisição do imóvel', grupo: CONT },
   { key: 'contabilizado', label: 'Imóvel contabilizado?', grupo: CONT },
