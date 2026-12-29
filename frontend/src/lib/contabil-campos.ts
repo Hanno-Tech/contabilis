@@ -269,12 +269,6 @@ export const QUADROS_IMOVEL: {
     ],
   },
   {
-    title: 'Informações sobre o IPTU',
-    fields: [
-      { key: 'dados_aliquota', label: 'Dados para achar a alíquota', type: 'multiline', wide: true },
-    ],
-  },
-  {
     title: 'Informações contábeis',
     fields: [
       { key: 'valor_aquisicao', label: 'Valor de aquisição do imóvel (R$)', type: 'number' },

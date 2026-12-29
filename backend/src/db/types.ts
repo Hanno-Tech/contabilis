@@ -401,6 +401,7 @@ export interface ImoveisTable {
   valor_integralizacao: Numeric | null;
   valor_ipca: Numeric | null;
   valor_referencial_sinter: Numeric | null;
+  /** Fora das telas; a coluna fica para não perder o que já foi digitado. */
   dados_aliquota: string | null;
   valor_aquisicao: Numeric | null;
   contabilizado: string | null;
