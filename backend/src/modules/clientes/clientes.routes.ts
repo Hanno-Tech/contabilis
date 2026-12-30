@@ -41,6 +41,7 @@ clientesRouter.get(
     'patrimonio.informacoes',
     'patrimonio.imoveis',
     'patrimonio.contabilizacao',
+    'irpf.contribuintes',
   ),
   asyncHandler(async (_req, res) => {
     res.json(await repo.listOpcoes());

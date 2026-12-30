@@ -116,6 +116,7 @@ export function ReadField({
       </Typography>
       <Typography
         variant="body2"
+        component="div"
         sx={{ mt: 0.25, whiteSpace: pre ? 'pre-wrap' : 'normal', color: empty ? 'text.disabled' : 'text.primary' }}
       >
         {empty ? '—' : value}

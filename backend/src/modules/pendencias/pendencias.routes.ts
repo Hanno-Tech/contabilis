@@ -3,6 +3,7 @@ import { asyncHandler, Conflict, NotFound } from '../../lib/errors.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { exigirAlgumSetor, exigirSetorBody, exigirSetorDoRegistro, exigirSetorQuery } from '../../middleware/permissao.js';
 import { validateBody } from '../../middleware/validate.js';
+import { hoje } from '../../lib/hoje.js';
 import { setorDaQuery } from '../../lib/setor.js';
 import { listSelectableUsers } from '../auth/usuarios.repository.js';
 import {
@@ -16,12 +17,6 @@ import * as audit from '../audit/audit.repository.js';
 
 export const pendenciasRouter = Router();
 pendenciasRouter.use(requireAuth);
-
-/**
- * Dia do cadastro (YYYY-MM-DD) no fuso de São Paulo. O servidor roda em UTC, e
- * `toISOString` viraria o dia às 21h, gravando a pendência com a data de amanhã.
- */
-const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 
 // Opções para selects/filtros (antes de '/:id')
 pendenciasRouter.get(

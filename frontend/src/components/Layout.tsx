@@ -18,6 +18,11 @@ import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
 import LockResetIcon from '@mui/icons-material/LockReset';
 import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
+import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
+import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
+import RequestQuoteOutlinedIcon from '@mui/icons-material/RequestQuoteOutlined';
+import TuneIcon from '@mui/icons-material/Tune';
+import ViewKanbanOutlinedIcon from '@mui/icons-material/ViewKanbanOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import {
   AppBar,
@@ -98,6 +103,20 @@ const navEntries: NavEntry[] = [
       { to: '/patrimonio/contabilizacao', modulo: 'patrimonio.contabilizacao', label: 'Contabilização', icon: <ReceiptLongOutlinedIcon fontSize="small" /> },
       { to: '/patrimonio/relatorios', modulo: 'patrimonio.relatorios', label: 'Relatórios', icon: <AssessmentOutlinedIcon fontSize="small" /> },
       { to: '/patrimonio/alteracoes', modulo: 'patrimonio.alteracoes', label: 'Alterações', icon: <HistoryIcon fontSize="small" /> },
+    ],
+  },
+  {
+    kind: 'group',
+    label: 'Imposto de Renda',
+    icon: <RequestQuoteOutlinedIcon fontSize="small" />,
+    children: [
+      { to: '/irpf/quadro', modulo: 'irpf.declaracoes', label: 'Declarações', icon: <ViewKanbanOutlinedIcon fontSize="small" /> },
+      { to: '/irpf/painel', modulo: 'irpf.painel', label: 'Painel', icon: <DashboardIcon fontSize="small" /> },
+      { to: '/irpf/alertas', modulo: 'irpf.painel', label: 'Alertas', icon: <NotificationsActiveIcon fontSize="small" /> },
+      { to: '/irpf/contribuintes', modulo: 'irpf.contribuintes', label: 'Contribuintes', icon: <PeopleOutlineIcon fontSize="small" /> },
+      { to: '/irpf/relatorios', modulo: 'irpf.relatorios', label: 'Relatórios', icon: <AssessmentOutlinedIcon fontSize="small" /> },
+      { to: '/irpf/alteracoes', modulo: 'irpf.alteracoes', label: 'Alterações', icon: <HistoryIcon fontSize="small" /> },
+      { to: '/irpf/configuracoes', modulo: 'irpf.configuracoes', label: 'Configurações', icon: <TuneIcon fontSize="small" /> },
     ],
   },
   {

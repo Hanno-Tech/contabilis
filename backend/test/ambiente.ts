@@ -27,6 +27,11 @@ process.env.DATABASE_URL = urlBanco;
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'segredo-de-teste';
 delete process.env.DATABASE_SSL;
+// Nada de fora: e-mail fica em memória e arquivos só existem para quem os configurar no teste.
+process.env.SMTP_URL = 'teste';
+process.env.EMAIL_REMETENTE = 'teste@exemplo.com';
+process.env.APP_URL = 'https://app.exemplo';
+for (const k of ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'CLAMAV_HOST', 'PORTAL_SEM_ANTIVIRUS']) process.env[k] = '';
 
 async function noServidor(comando: string) {
   const cliente = new pg.Client({ connectionString: servidor });
@@ -56,7 +61,9 @@ export async function subirApi() {
   await new Promise((ok) => http!.once('listening', ok));
   const base = `http://127.0.0.1:${(http.address() as AddressInfo).port}/api`;
 
-  return async function chamar(usuarioId: string | null, metodo: string, rota: string, corpo?: unknown) {
+  return Object.assign(chamar, { base });
+
+  async function chamar(usuarioId: string | null, metodo: string, rota: string, corpo?: unknown) {
     const res = await fetch(base + rota, {
       method: metodo,
       headers: {

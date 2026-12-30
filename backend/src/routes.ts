@@ -12,6 +12,8 @@ import { senhasSetorRouter } from './modules/senhas-setor/senhas-setor.routes.js
 import { entidadesRouter } from './modules/entidades/entidades.routes.js';
 import { contabilRouter } from './modules/contabil/contabil.routes.js';
 import { imoveisRouter } from './modules/imoveis/imoveis.routes.js';
+import { irpfRouter } from './modules/irpf/irpf.routes.js';
+import { portalRouter } from './modules/irpf/portal.routes.js';
 import { patrimonioRouter } from './modules/patrimonio/patrimonio.routes.js';
 
 export const apiRouter = Router();
@@ -31,3 +33,5 @@ apiRouter.use('/entidades', entidadesRouter);
 apiRouter.use('/contabil', contabilRouter);
 apiRouter.use('/imoveis', imoveisRouter);
 apiRouter.use('/patrimonio', patrimonioRouter);
+apiRouter.use('/irpf', irpfRouter);
+apiRouter.use('/portal', portalRouter);

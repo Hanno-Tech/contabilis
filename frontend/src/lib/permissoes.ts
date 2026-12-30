@@ -28,6 +28,17 @@ export const MODULOS_APP = [
   'patrimonio.contabilizacao',
   'patrimonio.relatorios',
   'patrimonio.alteracoes',
+  'irpf.painel',
+  'irpf.declaracoes',
+  'irpf.declaracoes_equipe',
+  'irpf.contribuintes',
+  'irpf.documentos',
+  'irpf.documentos_sensiveis',
+  'irpf.portal',
+  'irpf.honorarios',
+  'irpf.relatorios',
+  'irpf.alteracoes',
+  'irpf.configuracoes',
 ] as const;
 
 export type Modulo = (typeof MODULOS_APP)[number];

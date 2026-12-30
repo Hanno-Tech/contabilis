@@ -33,6 +33,16 @@ import { PatrimonioEmpresasPage } from './pages/PatrimonioEmpresasPage';
 import { PatrimonioEmpresaPage } from './pages/PatrimonioEmpresaPage';
 import { IndicesPage } from './pages/IndicesPage';
 import { ContabilizacaoPage } from './pages/ContabilizacaoPage';
+import { AlteracoesIrpfPage } from './pages/irpf/AlteracoesIrpfPage';
+import { PainelIrpfPage } from './pages/irpf/PainelIrpfPage';
+import { RelatoriosIrpfPage } from './pages/irpf/RelatoriosIrpfPage';
+import { PortalPage } from './pages/portal/PortalPage';
+import { AlertasPage } from './pages/irpf/AlertasPage';
+import { ConfiguracoesIrpfPage } from './pages/irpf/ConfiguracoesIrpfPage';
+import { ContribuintePage } from './pages/irpf/ContribuintePage';
+import { ContribuintesPage } from './pages/irpf/ContribuintesPage';
+import { DeclaracaoPage } from './pages/irpf/DeclaracaoPage';
+import { QuadroPage } from './pages/irpf/QuadroPage';
 import { AdminUsuariosPage } from './pages/admin/AdminUsuariosPage';
 import { AdminUsuarioPage } from './pages/admin/AdminUsuarioPage';
 
@@ -66,6 +76,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      {/* Página do cliente: fora do sistema, com sessão própria */}
+      <Route path="/cliente" element={<PortalPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route path="/" element={<Inicio />} />
@@ -126,6 +138,19 @@ export default function App() {
           <Route path="/patrimonio/contabilizacao" element={com('patrimonio.contabilizacao', <ContabilizacaoPage />)} />
           <Route path="/patrimonio/relatorios" element={com('patrimonio.relatorios', <RelatoriosPage key="patrimonio" setor="patrimonio" />)} />
           <Route path="/patrimonio/alteracoes" element={com('patrimonio.alteracoes', <AlteracoesPage key="patrimonio" setor="patrimonio" />)} />
+
+          {/* Imposto de Renda */}
+          <Route path="/irpf" element={<Navigate to="/irpf/quadro" replace />} />
+          <Route path="/irpf/quadro" element={com('irpf.declaracoes', <QuadroPage />)} />
+          <Route path="/irpf/declaracoes/:id" element={com('irpf.declaracoes', <DeclaracaoPage />)} />
+          <Route path="/irpf/painel" element={com('irpf.painel', <PainelIrpfPage />)} />
+          <Route path="/irpf/relatorios" element={com('irpf.relatorios', <RelatoriosIrpfPage />)} />
+          <Route path="/irpf/alteracoes" element={com('irpf.alteracoes', <AlteracoesIrpfPage />)} />
+          <Route path="/irpf/alertas" element={com('irpf.painel', <AlertasPage />)} />
+          <Route path="/irpf/contribuintes" element={com('irpf.contribuintes', <ContribuintesPage />)} />
+          <Route path="/irpf/contribuintes/novo" element={com('irpf.contribuintes', <ContribuintePage key="novo" />, 'editar')} />
+          <Route path="/irpf/contribuintes/:id" element={com('irpf.contribuintes', <ContribuintePage />)} />
+          <Route path="/irpf/configuracoes" element={com('irpf.configuracoes', <ConfiguracoesIrpfPage />)} />
 
           {/* Administração */}
           <Route path="/admin/usuarios" element={<RequerAdmin><AdminUsuariosPage /></RequerAdmin>} />

@@ -98,6 +98,7 @@ cp frontend/.env.example frontend/.env
 # 3. Banco de dados
 docker compose up -d
 npm run db:migrate            # cria as tabelas
+npm run arquivos:preparar     # cria o bucket local do Imposto de Renda
 npm run seed                  # dados das planilhas de exemplo (opcional)
 npm run seed:usuarios         # cria os usuários — veja "Acesso e usuários"
 npm run admin:promover -- <usuario>   # define o primeiro administrador
@@ -409,6 +410,48 @@ colunas, os rótulos da auditoria e os relatórios saem de
 Relatórios contábeis: informações gerais (colunas da planilha), clientes por
 responsável, controle de imóveis (colunas da FRSoc-019), integralizações em
 andamento, clientes por regime, pendências em aberto e eventos a lançar.
+
+## Setor de Imposto de Renda
+
+Organiza o que está em volta da declaração (documentos, etapas, cobrança,
+honorários e acompanhamento). O preenchimento e a entrega continuam no programa
+da Receita.
+
+- **Declarações**: quadro por etapa. Cada declaração tem checklist com
+  conferência, resultado, quotas do imposto, honorários, situação na Receita e
+  histórico. Há retificadora, encerramento sem entrega e lixeira.
+- **Alertas**: intimações, atrasos, quotas, autorizações vencendo, cobranças e
+  declarações paradas, de todos os exercícios.
+- **Contribuintes**: pessoa física em tabela própria (`irpf_contribuintes`), com
+  família, empresas da carteira e autorizações de acesso. **Não há campo para
+  senha gov.br**, de propósito.
+- **Painel, Relatórios e Alterações**: números do exercício, planilhas em Excel
+  e o que foi feito, sempre dentro do que cada um pode ver.
+- **Configurações**: prazos por exercício, etapas do quadro, modelo de checklist,
+  Pix, avisos e termo do cliente. Sem prazo cadastrado, nada é dado como atrasado.
+- **Página do cliente** (`/cliente`): ele envia documentos, responde o que não
+  tem, aprova a entrega, vê recibo e guias e paga por Pix. Entra pelo link **mais**
+  um código enviado ao e-mail cadastrado. É outra sessão: a da equipe não vale lá,
+  nem a dela aqui.
+
+**Arquivos.** O conteúdo vai do navegador direto para o armazenamento (Cloudflare
+R2; no seu computador, o serviço `arquivos` do docker-compose), por um endereço
+assinado que vale para um envio só. A API confere tamanho, tipo real e, se houver,
+antivírus antes de liberar. Abrir exige permissão e grava quem abriu
+(`irpf_acessos`). Aceita PDF e fotos, até 25 MB.
+
+**E-mails.** Saem por SMTP. No seu computador ficam na caixa de teste, em
+http://localhost:8025, e não chegam a ninguém. As variáveis estão no
+`backend/.env.example`.
+
+Os módulos nascem fechados: só administradores acessam até liberarem em
+Usuários e permissões. "Declarações (as próprias)" vale para aquelas em que a
+pessoa é responsável; "Declarações dos colegas" estende cada ação às demais. A
+API fica em `/api/irpf` e as regras de alcance em
+`backend/src/modules/irpf/irpf.alcance.ts`.
+
+O histórico deste setor é próprio (`irpf_historico`) e diz só o que mudou, sem
+CPF nem valores. Ele não aparece na trilha geral, abaixo.
 
 ## Trilha de alterações (auditoria)
 

@@ -54,7 +54,7 @@ function casos(): Caso[] {
     ['GET', '/dashboard', [['pessoal.dashboard:ver']]],
     ['GET', '/clientes', verAlgum('clientes', 'pessoal.informacoes')],
     ['GET', '/clientes/filtros', verAlgum('clientes', 'pessoal.informacoes', 'contabil.informacoes')],
-    ['GET', '/clientes/opcoes', verAlgum(...MODULOS.filter((m) => m === 'clientes' || /\.(informacoes|ocorrencias|pendencias|eventos|imoveis|contabilizacao)$/.test(m)))],
+    ['GET', '/clientes/opcoes', verAlgum(...MODULOS.filter((m) => m === 'clientes' || /\.(informacoes|ocorrencias|pendencias|eventos|imoveis|contabilizacao|contribuintes)$/.test(m)))],
     ['GET', '/clientes/estrutura-ficha', [['pessoal.informacoes:ver']]],
     ['GET', `/clientes/${r.cliente}`, [['clientes:ver']]],
     ['GET', `/clientes/${r.cliente}/ficha`, [['pessoal.informacoes:ver']]],
@@ -123,8 +123,8 @@ function casos(): Caso[] {
 
 test('os casos abaixo cobrem todas as rotas com permissão de módulo', () => {
   const testadas = casos().map(([m, rota]) => `${m} ${rota.split('?')[0]}`);
-  // Exclusão nos setores e administração têm testes próprios.
-  const aParte = /^(DELETE \/(ocorrencias|pendencias|eventos-futuros|senhas-setor)\/|\w+ \/(admin|auth)\/)/;
+  // Exclusão nos setores, administração e Imposto de Renda têm testes próprios.
+  const aParte = /^(DELETE \/(ocorrencias|pendencias|eventos-futuros|senhas-setor)\/|\w+ \/(admin|auth|irpf|portal)\/)/;
   const semCaso = rotas(apiRouter)
     .map((x) => x.nome.replace(/(.)\/$/, '$1'))
     .filter((nome) => !PUBLICAS.includes(nome) && !aParte.test(nome))
