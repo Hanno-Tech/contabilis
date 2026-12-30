@@ -47,7 +47,8 @@ const acesso = (version: number, is_admin: boolean, pares: string[] = []) => ({ 
 
 test('a migration mantém o acesso completo de quem já usava o sistema', async () => {
   const { corpo } = await chamar(antigo, 'GET', '/auth/me');
-  assert.deepEqual([...corpo.user.permissoes].sort(), TODOS);
+  // O Imposto de Renda veio depois e nasce fechado para todos.
+  assert.deepEqual([...corpo.user.permissoes].sort(), TODOS.filter((p) => !p.startsWith('irpf.')));
   assert.equal(corpo.user.is_admin, false);
 });
 

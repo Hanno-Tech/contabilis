@@ -23,6 +23,7 @@
     "seed:usuarios": "npm run seed:usuarios --workspace backend",
     "admin:promover": "npm run admin:promover --workspace backend --",
     "test": "npm test --workspace backend",
-    "seed:permissoes": "npm run seed:permissoes --workspace backend"
+    "seed:permissoes": "npm run seed:permissoes --workspace backend",
+    "arquivos:preparar": "npm run arquivos:preparar --workspace backend"
   }
 }

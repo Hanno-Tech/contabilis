@@ -55,7 +55,7 @@ function saudacao(): string {
 }
 
 // ------------------------------------------------------------------ KPI cards
-function KpiCard({
+export function KpiCard({
   icon,
   value,
   label,
@@ -293,7 +293,7 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: { name:
   );
 }
 
-function BarsHorizontais({ data }: { data: { label: string; total: number }[] }) {
+export function BarsHorizontais({ data }: { data: { label: string; total: number }[] }) {
   if (!data.length) return <EmptyState message="Sem dados." />;
   return (
     <ResponsiveContainer width="100%" height={Math.max(160, data.length * 42)}>

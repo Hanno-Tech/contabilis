@@ -17,5 +17,31 @@ services:
       timeout: 5s
       retries: 10
 
+  # Guarda os arquivos do Imposto de Renda no lugar do Cloudflare R2 (mesma API).
+  # Painel em http://localhost:9001 (contabilis / contabilis-local).
+  arquivos:
+    image: minio/minio:latest
+    container_name: contabilis-arquivos
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: contabilis
+      MINIO_ROOT_PASSWORD: contabilis-local
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - contabilis_arquivos:/data
+
+  # Caixa de e-mail de teste: nada sai para ninguém. Veja em http://localhost:8025.
+  email:
+    image: axllent/mailpit:latest
+    container_name: contabilis-email
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
 volumes:
   contabilis_pgdata:
+  contabilis_arquivos:

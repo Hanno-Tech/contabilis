@@ -23,6 +23,7 @@ const GERAL = 'Geral';
 const PESSOAL = 'Setor pessoal';
 const CONTABIL = 'Setor contábil';
 const PATRIMONIO = 'Setor de imóveis';
+const IRPF = 'Imposto de Renda';
 
 /** Os rótulos são os do menu, para o administrador reconhecer cada tela. */
 export const CATALOGO = {
@@ -53,6 +54,20 @@ export const CATALOGO = {
   'patrimonio.contabilizacao': { grupo: PATRIMONIO, rotulo: 'Contabilização', acoes: V },
   'patrimonio.relatorios': { grupo: PATRIMONIO, rotulo: 'Relatórios', acoes: V },
   'patrimonio.alteracoes': { grupo: PATRIMONIO, rotulo: 'Alterações', acoes: V },
+
+  // `declaracoes` vale para as que a pessoa é responsável; `declaracoes_equipe`
+  // estende cada ação às demais (sozinha, não libera nada).
+  'irpf.painel': { grupo: IRPF, rotulo: 'Painel e alertas', acoes: V },
+  'irpf.declaracoes': { grupo: IRPF, rotulo: 'Declarações (as próprias)', acoes: VEX },
+  'irpf.declaracoes_equipe': { grupo: IRPF, rotulo: 'Declarações dos colegas', acoes: VEX },
+  'irpf.contribuintes': { grupo: IRPF, rotulo: 'Contribuintes e autorizações', acoes: VEX },
+  'irpf.documentos': { grupo: IRPF, rotulo: 'Documentos', acoes: VEX },
+  'irpf.documentos_sensiveis': { grupo: IRPF, rotulo: 'Documentos de saúde e sensíveis', acoes: V },
+  'irpf.portal': { grupo: IRPF, rotulo: 'Acesso do cliente e avisos', acoes: VE },
+  'irpf.honorarios': { grupo: IRPF, rotulo: 'Honorários', acoes: VEX },
+  'irpf.relatorios': { grupo: IRPF, rotulo: 'Relatórios', acoes: V },
+  'irpf.alteracoes': { grupo: IRPF, rotulo: 'Alterações', acoes: V },
+  'irpf.configuracoes': { grupo: IRPF, rotulo: 'Configurações', acoes: VE },
 } as const satisfies Record<string, DefModulo>;
 
 export type Modulo = keyof typeof CATALOGO;

@@ -1,4 +1,5 @@
 import type { ColumnType, Generated } from 'kysely';
+import type { IrpfDatabase } from './types-irpf.js';
 
 /**
  * Tipos do esquema do banco usados pelo Kysely.
@@ -436,7 +437,7 @@ export interface AcessosSenhaTable {
   created_at: Generated<Timestamp>;
 }
 
-export interface Database {
+export interface Database extends IrpfDatabase {
   usuarios: UsuariosTable;
   usuario_permissoes: UsuarioPermissoesTable;
   acessos_senha: AcessosSenhaTable;

@@ -183,6 +183,24 @@ para a connection string errada.
   continua funcionando com o banco novo. Quem for criado entre a migration e o
   deploy começa sem acesso; libere na tela.
 
+### Imposto de Renda: arquivos, e-mail e página do cliente
+
+Antes de liberar, configure na Vercel (Production) as variáveis do bloco
+"Imposto de Renda" do `backend/.env.example`:
+
+1. **Cloudflare R2**: bucket **privado** e uma credencial de leitura e gravação só
+   para ele (`R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`,
+   `R2_SECRET_ACCESS_KEY`). No CORS do bucket, libere só o endereço do sistema,
+   métodos `PUT` e `GET`, cabeçalhos `content-type` e `if-none-match`.
+2. **E-mail**: `SMTP_URL` e `EMAIL_REMETENTE`, de um domínio com SPF e DKIM.
+3. **`APP_URL`**: o endereço público do sistema, usado no link do cliente.
+4. **Antivírus**: `CLAMAV_HOST`. Sem ele, a página do cliente não recebe arquivos.
+   `PORTAL_SEM_ANTIVIRUS=true` libera assim mesmo; é para uso local.
+5. Revise com o jurídico o termo do cliente (Configurações) antes de usar.
+
+Confira no R2 de verdade um envio, um segundo envio no mesmo endereço (tem de ser
+recusado) e o nome do arquivo ao baixar: localmente isso é testado no MinIO.
+
 ## Desenvolvimento local continua igual
 
 ```bash
