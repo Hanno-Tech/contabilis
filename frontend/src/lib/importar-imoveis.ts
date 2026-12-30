@@ -112,7 +112,7 @@ export function baixarModeloImoveis(): void {
     ['Opções aceitas'],
     ['Tipo do imóvel', 'Urbano, Rural'],
     ['Forma de aquisição', 'Integralização, Compra, Recebido em doação'],
-    ['Utilização atual', 'Investimento, Em estoque para venda, Locado, Em processo de loteamento'],
+    ['Utilização atual', 'Investimento, Em estoque para venda, Locado, Em processo de loteamento, Verificar'],
     ['Grupo em que foi contabilizado', 'Imobilizado, Estoque'],
     ['Situação', 'Ativo, Vendido, Transformado em Empreendimento Imobiliário, Permutado, Utilizado para Liquidação de Quotas, Devolvido ao Sócio por Redução de Capital Social'],
   ];

@@ -200,6 +200,7 @@ export const UTILIZACAO_IMOVEL_OPCOES = [
   'Em estoque para venda',
   'Locado',
   'Em processo de loteamento',
+  'Verificar',
 ];
 export const GRUPO_CONTABILIZADO_OPCOES = ['Imobilizado', 'Estoque'];
 export const SITUACAO_IMOVEL_OPCOES = [

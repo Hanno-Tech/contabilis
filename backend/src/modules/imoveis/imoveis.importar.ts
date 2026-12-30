@@ -38,7 +38,7 @@ const SIM_NAO = ['Sim', 'Não'];
 const OPCOES: Record<string, readonly string[]> = {
   tipo: ['Urbano', 'Rural'],
   forma_aquisicao: ['Integralização', 'Compra', 'Recebido em doação'],
-  utilizacao: ['Investimento', 'Em estoque para venda', 'Locado', 'Em processo de loteamento'],
+  utilizacao: ['Investimento', 'Em estoque para venda', 'Locado', 'Em processo de loteamento', 'Verificar'],
   grupo_contabilizado: ['Imobilizado', 'Estoque'],
   situacao: SITUACOES_IMOVEL,
   ...Object.fromEntries(
